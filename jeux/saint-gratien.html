@@ -2341,9 +2341,9 @@ lycee_vintage: {p:"Le lycée Philippe Kieffer · la cour", who:'marco',
    ? "Ton pavillon, ton petit jardin, ta haie bien taillée et ton nom écrit à la main sur la boîte aux lettres. De la lumière aux fenêtres, de la musique, des rires. Marco a mis le verrou de l'intérieur par plaisanterie. Le portillon est fermé, la sonnette ne répond pas, et tu es chez toi."
    : "Un pavillon avec un petit jardin, une haie bien taillée et un nom écrit à la main sur la boîte aux lettres. De la lumière aux fenêtres, de la musique, des rires. Le portillon est fermé, la sonnette ne répond pas, et tu ne sais pas si Yann entendrait même un coup de canon.",
   c:[
-   B(S=>S.player==='yann'?"Appeler Marco":"Appeler Yann", 'immeuble_appel', {t:5}),
-   B("Attendre qu'un voisin sorte", 'voisine', {t:10}),
-   B("Chercher un passage par la haie", 'digicode', {t:5}),
+   B(S=>S.player==='yann'?"Appeler Marco":"Appeler Yann", 'immeuble_appel', {t:0}),
+   B("Attendre qu'un voisin sorte", 'voisine', {t:0}),
+   B("Chercher un passage par la haie", 'digicode', {t:0}),
    B("Retourner au Carrefour City", 'saintgratien', {t:10})
   ]},
  immeuble_appel: {p:"Le pavillon de Yann · Saint-Gratien", z:'s',
@@ -2352,18 +2352,18 @@ lycee_vintage: {p:"Le lycée Philippe Kieffer · la cour", who:'marco',
      ? Q+" décroche : « T'as ce qu'il faut ? » Il écoute ce que tu lui dis, murmure « hmm » en connaisseur, puis"+(S.player==='yann'?" : « Bon, je t'ouvre. »":", la langue un peu pâteuse : « Entre, le portillon est coincé, pousse fort. »")
      : Q+" décroche : « T'as ce qu'il faut ? » Tu hésites. Il soupire"+(S.player==='yann'?", avec toute l'autorité d'un juge officiel. « Reviens quand tu l'as. »":", avec la lenteur de quelqu'un qui n'est plus très stable. « Reviens quand tu l'as. »"); },
   c:[
-   B("Entrer dans le jardin", 'chezyann', {t:5, need:S=>S.bag.length>0}),
+   B("Entrer dans le jardin", 'chezyann', {t:0, need:S=>S.bag.length>0}),
    B("Retourner au Carrefour City", 'saintgratien', {t:10}),
-   B("Retourner devant le portillon", 'immeuble', {t:5})
+   B("Retourner devant le portillon", 'immeuble', {t:0})
   ]},
  voisine: {p:"Le pavillon de Yann · Saint-Gratien", z:'s',
   text:"Un voisin en robe de chambre arrose sa pelouse à une heure improbable. « Vous allez chez le docteur ? Il fait trop de bruit ! » Il pousse le portillon d'un coup de hanche : il n'était que coincé. « Bonne année quand même. »",
-  c:[B("Entrer dans le jardin", 'chezyann', {t:5})]},
+  c:[B("Entrer dans le jardin", 'chezyann', {t:0})]},
  digicode: {p:"Le pavillon de Yann · Saint-Gratien", z:'s',
   text:"Tu cherches un passage dans la haie. Elle est parfaitement taillée, donc parfaitement hermétique. Un chien aboie dans le jardin d'à côté. Un voisin ouvre sa fenêtre : « Vous cherchez quelqu'un ? »",
   c:[
-   B("Faire semblant de rien et attendre un voisin", 'voisine', {t:15}),
-   B(S=>S.player==='yann'?"Appeler Marco":"Appeler Yann", 'immeuble_appel', {t:5})
+   B("Faire semblant de rien et attendre un voisin", 'voisine', {t:0}),
+   B(S=>S.player==='yann'?"Appeler Marco":"Appeler Yann", 'immeuble_appel', {t:0})
   ]},
  chezyann: {p:"Chez Yann · Saint-Gratien", z:'s',
   text:S=>S.player==='yann'
