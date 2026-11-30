@@ -36,7 +36,7 @@
   /* Les jeux d'une rubrique fermée (Perso) n'apparaissent pas tant que son code n'a pas été saisi */
   var games = window.MESJEUX_GAMES.filter(function (g) { return Access.sectionOpen(Access.section(g.section)); });
   var params = new URLSearchParams(location.search);
-  var current = games.filter(function (g) { return g.id === params.get("game"); })[0] || games[0];
+  var current = games.filter(function (g) { return g.id === params.get("game") || g.alias === params.get("game"); })[0] || games[0];
   var mode = "all", cls = "", cache = {};
   var tabs = document.getElementById("tabs"), out = document.getElementById("out");
 

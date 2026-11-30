@@ -57,7 +57,7 @@
       '<p class="blurb">' + esc(g.blurb) + (g.codeHash ? ' <span class="small">Ce jeu demande un code.</span>' : "") + '</p>' +
       '<ol class="podium" id="top-' + esc(g.id) + '"><li><span class="empty">Chargement des scores…</span></li></ol>' +
       '<div class="row"><a class="btn" href="' + esc(g.file) + '">Jouer</a>' +
-      '<a href="classement.html?game=' + encodeURIComponent(g.id) + '">Classement complet</a></div>' +
+      '<a href="classement.html?game=' + encodeURIComponent(g.alias || g.id) + '">Classement complet</a></div>' +
       qrBlock(g) + '</div>';
     return d;
   }

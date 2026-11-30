@@ -63,7 +63,8 @@ window.MESJEUX_GAMES = [
     id: "saint-gratien",
     section: "perso",
     title: "Direction ???",
-    file: "jeux/saint-gratien.html",
+    file: "jeux/direction.html",
+    alias: "direction",   /* identifiant d'URL neutre : l'hôte et le lieu restent secrets */
     blurb: "Le 31 au soir, tu pars de Cormeilles avec 20 € pour rejoindre la soirée. Rapporte de quoi boire, de quoi manger et une surprise avant minuit.",
     rank: "endings",          /* classement par nombre de fins différentes découvertes */
     scoreLabel: "Fins",
