@@ -636,11 +636,11 @@ const EVA = (function(){
 
   function mastermind(){
     const N = 4, COLORS = 5, MAX = 6, NAMES_C = ['rouge','bleu','vert','jaune','violet'];
-    const secret = Array.from({length:N}, () => rint(0,COLORS-1)); let cur = [], hist = [];
+    const secret = shuf(Array.from({length:COLORS}, (_,c) => c)).slice(0,N); let cur = [], hist = [];
     const draw = () => {
-      const pal = h('div', {class:'mg-pegs'}, Array.from({length:COLORS}, (_,c) => h('button', {type:'button', class:'mg-peg c'+c, 'aria-label':NAMES_C[c], disabled:cur.length>=N, onclick:()=>{ cur.push(c); draw(); }})));
+      const pal = h('div', {class:'mg-pegs'}, Array.from({length:COLORS}, (_,c) => h('button', {type:'button', class:'mg-peg c'+c, 'aria-label':NAMES_C[c], disabled:cur.length>=N || cur.indexOf(c) >= 0, onclick:()=>{ cur.push(c); draw(); }})));
       const slots = h('div', {class:'mg-pegs'}, Array.from({length:N}, (_,i) => h('span', {class:'mg-peg '+(cur[i]!==undefined?'c'+cur[i]:'')})));
-      show(wrapc(head("Le Mastermind d’Eva", "Trouve la combinaison de 4 couleurs en 6 essais. Bien placé : bonne couleur, bon endroit. Mal placé : bonne couleur, mauvais endroit."),
+      show(wrapc(head("Le Mastermind d’Eva", "Trouve la combinaison de 4 couleurs, toutes différentes (chaque couleur n’apparaît qu’une fois), en 6 essais. Bien placé : bonne couleur, bon endroit. Mal placé : bonne couleur, mauvais endroit."),
         h('div', {class:'mg-hist'}, hist.map(r => h('div', {class:'mg-line'}, h('div', {class:'mg-pegs'}, r.g.map(c => h('span', {class:'mg-peg sm c'+c}))), h('b', null, r.b+' bien placé'+(r.b>1?'s':'')+' · '+r.w+' mal placé'+(r.w>1?'s':''))))),
         h('div', {class:'small'}, 'Essai '+(hist.length+1)+' sur '+MAX), slots, pal,
         h('div', {class:'row'}, h('button', {type:'button', class:'btn ghost', disabled:!cur.length, onclick:()=>{ cur.pop(); draw(); }}, 'Effacer'), h('button', {type:'button', class:'btn', disabled:cur.length<N, onclick:submit}, 'Valider'))));
