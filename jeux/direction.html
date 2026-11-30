@@ -1007,6 +1007,8 @@ const ITEMS = {
   sushis: {k:'m', n:"Plateau de sushis", s:2, h:"Les sushis du 31", w:"Un plateau de sushis du Carrefour City. {Y} le regarde, ému : « Tu m'as vu sortir de garde, toi. » Le plateau est vide à 23h40."},
   fleurs: {k:'s', n:"Bouquet presque fané", s:1, h:"Un bouquet très naturel", w:"Un bouquet presque fané du Carrefour City. {Y} le met dans un vase en expliquant que c'est « très naturel ». Il oubliera de le jeter jusqu'en février."},
   cotillons: {k:'s', n:"Pack de cotillons", s:1.5, h:"Les cotillons", w:"Un pack de cotillons. À minuit, tout le monde porte une couronne en carton et un sifflet, et {Y} souffle dans le sien avec le sérieux d'un chef d'orchestre."},
+  dofus_em: {k:'s', n:"Dofus Émeraude", s:3, h:"Le Dofus du coffre", w:"Un Dofus Émeraude, vert comme une promesse. {Y} le regarde, ne comprend pas, puis comprend que tout le monde autour de lui, si. Eliaz, joint par vocal, lui explique ce que c'est pendant vingt minutes. À minuit, l'œuf trône entre les bouteilles et les cotillons, et {Y} jure qu'il va lui faire une place dans sa vitrine."},
+  dofawa: {k:'s', n:"Dofawa", s:-1, h:"Un Dofawa pour la fête", w:"Un Dofawa, fendu sur le côté. {Y} le retourne, le secoue, le repose sur le frigo avec une politesse infinie. Eliaz, au vocal : « C'est le geste qui compte. » Personne ne sait ce que c'est, personne n'ose demander."},
   boule_neige: {k:'s', n:"Boule à neige", s:1.5, h:"Une boule à neige, faute de mieux", w:"Une boule à neige du Carrefour City. {Y} la secoue longuement. « C'est le Nouvel An, quand même. Tu aurais pu faire un effort. » Il la pose à côté du vin, la secoue encore, et finit par en faire la mascotte de la soirée. Faute de mieux."},
   tarte: {k:'m', n:"Tarte aux cacas de Gabie et Arthur", s:2, h:"La tarte aux cacas", w:"La tarte aux cacas de Gabie et d'Arthur, signée au glaçage. {Y} la regarde longtemps, très longtemps. « C'est du chocolat ? » Il goûte. « C'est du chocolat. » Il rit, il en reprend. À minuit, il demande la recette, que personne ne veut donner."},
   fromage_mt: {k:'m', n:"Fromage de montagne, paquet kraft", s:2, h:"Le fromage tombé d'une moto", w:"Un fromage de montagne emballé dans du papier kraft, sur lequel est écrit au feutre : « Pour Yann. A. ». {Y} le renifle, ferme les yeux. « D'où ça vient ? » Tu dis la vérité : d'une moto sans phare. Il hoche la tête, il comprend, il ne pose pas d'autre question."},
@@ -2240,10 +2242,24 @@ lycee_vintage: {p:"Le lycée Philippe Kieffer · la cour", who:'marco',
    B("Attendre la fin du donjon", 'dofus', {t:5}),
    B("Insister pour avancer", S=>maybe(S,'saintgratien',0.4), {t:20})
   ]},
+ dofus_q: {p:"Dans le casque de Moizlard", who:'eliaz',
+  text:"Le boss tombe enfin. Un cri de victoire dans le casque, puis plus rien. « Bon, pendant que Moizlard conduit… » Eliaz hésite. « Dis-moi, toi qui passes la soirée avec nous : c'est quoi, un Dofus ? »",
+  c:[
+   B(S=>DOFUS_ANS[S.dqo[0]], S=>S.dqo[0]===0?'dofus_bon':'dofus_ko', {t:0}),
+   B(S=>DOFUS_ANS[S.dqo[1]], S=>S.dqo[1]===0?'dofus_bon':'dofus_ko', {t:0}),
+   B(S=>DOFUS_ANS[S.dqo[2]], S=>S.dqo[2]===0?'dofus_bon':'dofus_ko', {t:0}),
+   B(S=>DOFUS_ANS[S.dqo[3]], S=>S.dqo[3]===0?'dofus_bon':'dofus_ko', {t:0})
+  ]},
+ dofus_bon: {p:"Dans le casque de Moizlard", who:'eliaz',
+  text:"Un silence, puis un cri qui fait vibrer le casque : « EXACTEMENT ! » Eliaz applaudit tout seul. « Moizlard, arrête-toi et ouvre ton coffre. Tout au fond, sous la couverture : mon Dofus Émeraude. Il est pour toi. » Moizlard se gare, ouvre le coffre et en sort un œuf vert qui brille comme un phare. Tu le tiens à deux mains.",
+  c:[B("Remonter dans la voiture", 'saintgratien', {t:5, item:'dofus_em'})]},
+ dofus_ko: {p:"Dans le casque de Moizlard", who:'eliaz',
+  text:"Un long silence. « …Non. » Eliaz soupire dans le micro. « Moizlard, ouvre ton coffre : il doit rester un Dofawa dans la boîte à gants, ça fera l'affaire. » Moizlard se gare, fouille, et te tend un œuf couleur béton, légèrement fendu, qui sent le vieux donjon. « C'est le geste qui compte. »",
+  c:[B("Remonter dans la voiture", 'saintgratien', {t:5, item:'dofawa'})]},
  dofus: {p:"Dans le casque de Moizlard", who:'eliaz',
   text:"La voix d'Eliaz grésille, avec un clavier qui claque derrière : « Une minute, le boss est à trois pour cent de vie. » Un ventilateur de PC souffle. « J'ai fini Elden Ring avant tout le monde en restant trois jours enfermé, ce donjon, c'est un échauffement. Gabie m'a parlé d'une doro party, mais je suis en donjon. » Moizlard ne conduit plus.",
   c:[
-   B("Attendre la fin du donjon", 'saintgratien', {t:45}),
+   B("Attendre la fin du donjon", 'dofus_q', {t:45, fx:S=>{ S.dqo = shuffle([0,1,2,3]); }}),
    B("Couper le son", 'saintgratien', {t:25, note:"Eliaz proteste dans le vide : « Allô ? Allô ? »"})
   ]},
  antonin: {p:"Antonin arrive", who:'antonin',
@@ -2427,6 +2443,8 @@ lycee_vintage: {p:"Le lycée Philippe Kieffer · la cour", who:'marco',
   }}
 };
 
+const DOFUS_ANS = ["Un œuf de dragon qui donne des pouvoirs","Le dragon qui garde les œufs, en fait","Un monstre de donjon, mais en plus gros","Une potion qu'on boit pour monter de niveau"];
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
 const YQ = [["Tu as su répondre à sa question sur le blanc : il hoche la tête avec un vrai respect.","Tu as raté sa question sur le blanc, mais ce que tu as apporté t'en fait pardonner."],["Tu savais d'où vient le vinho verde : {Y} t'a regardé avec un respect nouveau.","Tu t'es trompé de pays pour le vinho verde, mais {Y} a fait semblant de ne pas l'avoir entendu."],["Tu sais ouvrir une bouteille sans faire sauter le bouchon : {Y} t'a confié la prochaine.","Tu as mal répondu sur l'ouverture du crémant : {Y} ne te laissera pas ouvrir la bouteille."],["Tu connaissais le plus petit os du corps : {Y} t'a fait un diplôme honoraire sur une serviette.","Tu as raté sa question sur l'os de l'oreille : {Y} a noté ton nom avec une croix dans un carnet imaginaire."],["Tu connaissais le temps de lavage des mains : {Y} te montre déjà où se trouve le savon.","Tu as raté sa question sur le lavage des mains : {Y} te tend le savon, par principe."]];
 function sc(S,id){ return id==='mystere' ? (S.mys?3:-2) : ITEMS[id].s; }
 const EF_W = new Set(['chips_bacon','rose_brique','boule_neige']);
@@ -2819,6 +2837,8 @@ const IMG = (function(){
     durian:fish,objets_trouves:objectsBox,livre_mael:()=>book(C.rd)+L('M-26 -12l14 14M-6 6l12-10',C.rd,3),vin_epicerie:()=>bottle('#6b2b3a',C.br,C.br2)+L('M-12 20q6 6 12 0',C.bl,2,'opacity=".6"'),
     chips_bacon:()=>bag('#d9482b',C.am,C.pk),chips_nature:()=>bag('#e8c14a',C.cr,C.li),chips:()=>bag('#7a3b1d',C.or,C.am),ruby:()=>bottle('#8d1d3a',C.pk,C.li),vinho:()=>bottle('#58a05a',C.cr,C.cr),pasteis,gateau_pdf:cakeSlice,enveloppe:envelope,chien:dog,recu:receipt,
     cremant:()=>bottle('#1e5a3c',C.li,C.li,'#1e5a3c')+Ci(-4,-46,0,C.li),lego,vintage:()=>jacket(C.rd,C.cr),lorient:jerseyLorient,poesie:()=>book(C.lv)+L('M20 -40q14 -20 22 -4',C.cr,3),cremant_cf:()=>bottle('#2a6a4a',C.cr,C.am),rouge_cf:()=>bottle('#7d1f2e',C.cr,C.rd),cidre:()=>bottle('#b9822f',C.gn,C.li)+Ci(0,22,6,C.rd),quiche:()=>pie(C.li,C.br),
+    dofus_em:()=>P('M0 -44C26 -44 36 -8 36 8C36 31 19 46 0 46C-19 46 -36 31 -36 8C-36 -8 -26 -44 0 -44Z','#1fbf7a')+P('M-18 -18C-14 -30 -6 -36 2 -38C-8 -28 -12 -18 -14 -6Z','#9bf0c6','opacity=".8"')+L('M-30 14q30 14 60 0','#0c7a4c',3)+Ci(0,6,7,'#ffe9a8'),
+    dofawa:()=>P('M0 -44C26 -44 36 -8 36 8C36 31 19 46 0 46C-19 46 -36 31 -36 8C-36 -8 -26 -44 0 -44Z','#8a8a92')+L('M-4 -44l8 16l-10 12l12 14l-8 14','#3a3a44',3)+Ci(-14,14,5,'#6e6e78')+Ci(14,22,4,'#6e6e78'),
     buche_moreau:()=>logcake(1.9,C.br2),buche:()=>logcake(1,C.br2),confettis:cotillon,blanc_epi:()=>bottle('#e6d58a',C.cr,C.am),saucisson:sausage,chevre:()=>cheeseLog(C.cr),miel:()=>jar(C.am,C.br2),bonbons:candy,rose_brique:()=>carton(C.pk),bieres:sixpack,cacahuetes:peanut,sushis:sushiTray,fleurs:bouquet,cotillons:cotillon,boule_neige:snowglobe,tarte:tartePoo,fromage_mt:()=>wedge(C.br),souvenir_cindy:wrapped,mystere:()=>bottle('#3a3550',null,'#55496e')+R(-14,-6,28,56,C.wh,'opacity=".08"')
   };
   const bbCache={};
@@ -2910,8 +2930,8 @@ const CLS = (function(){
     ['Les fins secrètes', ['fin_teleporteur','fin_doro','fin_perdus','fin_moto_col']],
     ['À boire gagnant', ['win_cremant','win_cidre','win_vinho','win_ruby','win_bouteille_coffre','win_the_cindy']],
     ['À manger gagnant', ['win_epicier','win_carrefour','win_effort','win_fromage_mt','win_quiche','win_pasteis','win_tarte','win_plat_eva','win_gateau_pdf','win_buche','win_biscuits_cindy']],
-    ['Cadeaux et surprises', ['win_jeu_societe','win_lego','win_vintage','win_lorient','win_poesie','win_livre_mael','win_confettis','win_gants_louis','win_objets_trouves','win_enveloppe','win_chien','win_souvenir_cindy','fin_mystere','win_parfait']],
-    ['Mauvais cadeaux', ['lose_mains','lose_vin_epicerie','lose_chips_nature','lose_biscuits_perimes','lose_durian','lose_recu','lose_buche_moreau']],
+    ['Cadeaux et surprises', ['win_jeu_societe','win_dofus_em','win_lego','win_vintage','win_lorient','win_poesie','win_livre_mael','win_confettis','win_gants_louis','win_objets_trouves','win_enveloppe','win_chien','win_souvenir_cindy','fin_mystere','win_parfait']],
+    ['Mauvais cadeaux', ['lose_mains','lose_dofawa','lose_vin_epicerie','lose_chips_nature','lose_biscuits_perimes','lose_durian','lose_recu','lose_buche_moreau']],
     ['En chemin', ['fin_bus_pv','fin_arnaque','fin_moto_solo','fin_heli_toit','fin_egout_rave','fin_riche','coffre_police']],
     ['Les tentations de la nuit', ['fin_eva_nuit','fin_katia','fin_casino','fin_festival','fin_carottes','fin_chien','fin_burpees','fin_salle','fin_minuit']]
   ];
