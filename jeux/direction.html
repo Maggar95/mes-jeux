@@ -946,7 +946,7 @@ const MASK = (function(){
   };
 })();
 
-const NAMES = {alexandra:'Alexandra', anais:'Anaïs', antonin:'Antonin', arthur:'Arthur', audrey:'Audrey', chrisly:'Chrisly', cindy:'Cindy', eliaz:'Eliaz', eva:'Eva', gabie:'Gabie', jc:'JC', katia:'Katia', louis:'Louis', mael:'Maël', marco:'Marco', micka:'Micka', moizlard:'Moizlard', quentinm:'Quentin Morel', virgile:'Virgile', yann:'Yann', autre:'Autre (pas dans la liste)'};
+const NAMES = {alexandra:'Alexandra', anais:'Anaïs', antonin:'Antonin', arthur:'Arthur', audrey:'Audrey', chrisly:'Chrisly', cindy:'Cindy', eliaz:'Elias', eva:'Eva', gabie:'Gabie', jc:'JC', katia:'Katia', louis:'Louis', mael:'Maël', marco:'Marco', micka:'Micka', moizlard:'Moizlard', quentinm:'Quentin Morel', virgile:'Virgile', yann:'Yann', autre:'Autre (pas dans la liste)'};
 function pad(n){ return String(n).padStart(2,'0'); }
 function clockParts(t){ const n = 20*60+t; return [Math.floor(n/60)%24, n%60]; }
 function fmt(t){ const p = clockParts(t); return p[0]+'h'+pad(p[1]); }
@@ -2235,16 +2235,16 @@ lycee_vintage: {p:"Le lycée Philippe Kieffer · la cour", who:'marco',
    B("Commander un extra large (3 €)", 'moi_dofus', {t:10, m:-3, lock:pay(3), note:"Le gobelet est immense. Tu ne le finiras jamais. Moizlard sourit : « Welcome to Chicago. »"})
   ]},
  moi_dofus: {p:"Dans le casque de Moizlard", who:'moizlard',
-  text:"Dans le casque de Moizlard, Eliaz, en plein donjon Dofus, hurle que le boss est presque mort.",
+  text:"Dans le casque de Moizlard, Elias, en plein donjon Dofus, hurle que le boss est presque mort.",
   c:[
    B("Attendre la fin du donjon", 'dofus', {t:5}),
    B("Insister pour avancer", S=>maybe(S,'saintgratien',0.4), {t:20})
   ]},
  dofus: {p:"Dans le casque de Moizlard", who:'eliaz',
-  text:"La voix d'Eliaz grésille, avec un clavier qui claque derrière : « Une minute, le boss est à trois pour cent de vie. » Un ventilateur de PC souffle. « J'ai fini Elden Ring avant tout le monde en restant trois jours enfermé, ce donjon, c'est un échauffement. Gabie m'a parlé d'une doro party, mais je suis en donjon. » Moizlard ne conduit plus.",
+  text:"La voix d'Elias grésille, avec un clavier qui claque derrière : « Une minute, le boss est à trois pour cent de vie. » Un ventilateur de PC souffle. « J'ai fini Elden Ring avant tout le monde en restant trois jours enfermé, ce donjon, c'est un échauffement. Gabie m'a parlé d'une doro party, mais je suis en donjon. » Moizlard ne conduit plus.",
   c:[
    B("Attendre la fin du donjon", 'saintgratien', {t:45}),
-   B("Couper le son", 'saintgratien', {t:25, note:"Eliaz proteste dans le vide : « Allô ? Allô ? »"})
+   B("Couper le son", 'saintgratien', {t:25, note:"Elias proteste dans le vide : « Allô ? Allô ? »"})
   ]},
  antonin: {p:"Antonin arrive", who:'antonin',
   text:"Cindy t'a laissé un vocal depuis la Guadeloupe : « Je rentre jeudi, ne me cherche pas ! » Antonin, lui, décroche au deuxième appel : il est rentré en moto pour le Nouvel An, en road trip depuis la montagne. « T'es où ? Je prends un casque en plus. »",
