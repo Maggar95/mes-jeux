@@ -47,6 +47,7 @@ Chaque partie envoie son score à la table `scores` de Supabase (colonnes `game`
 | Le Franchisé | 70 % de bonnes réponses + 30 % de trésorerie finale. **Faillite** : si la trésorerie tombe à zéro (ou en dessous) à la fin d'une étape, la partie s'arrête (un écran « Faillite » puis le résultat, avec le titre « Dépôt de bilan » ou « Faillite honorable »). Pas d'arrêt si le zéro arrive pendant la dernière année : le bilan s'affiche normalement. Le champ `bankrupt` des détails du score donne l'année d'arrêt (0 = partie jouée en entier) |
 | Le DRH du Festival | score en points (jusqu'à environ 2 000) : bonnes décisions et gestion des trois jauges (trésorerie, ambiance, conformité) ; une jauge à zéro, ou le renvoi par le conseil d'administration, arrête la partie et fige le score |
 | Le Greffier (Première, 1STMG1) | **note sur 10** : 8 points d'exactitude (tri des phrases d'un litige 2,5 ; guichet 3,5 ; vrai ou faux 2) + 2 points de rapidité (références : 30 s par réponse, 20 s par affirmation). La note affichée évolue en direct, arrondie à la fin. Dans la base, le score est stocké en **dixièmes de point** (0 à 100) ; le champ `fmt` de `js/games.js` le réaffiche en note sur 10 |
+| DRH pour un jour (Terminale, RHC) | score en points (environ 200 à 700) : indice global sur 100 × 6 + taux de bonnes réponses aux défis × 1,5 + 50 points de bonus si santé, motivation, marque employeur et ventes finissent toutes à 55 ou plus. Le détail (`details`) garde le nombre de bonnes réponses, de réponses données, les jauges finales et la classe |
 | Direction Saint-Gratien | pas de points : classement au nombre de **fins différentes découvertes** (à égalité, le premier arrivé). Un clic sur son prénom affiche ses fins, uniquement depuis l'appareil où il a joué (liste gardée dans son navigateur) |
 
 ### Fin de partie
@@ -59,6 +60,15 @@ Jeu à choix sur les trois premiers chapitres de RHC (besoin en recrutement, rel
 
 - **Variantes** : cinq scènes existent en deux versions (tableau `ALT`), tirées au hasard à chaque partie, pour que deux parties ne se ressemblent pas.
 - **Le pari de Michel** : avant chaque recette de festival, Michel propose un pari facultatif de 10 de trésorerie. S'il est accepté, un mini-jeu se lance (Pong, jauge à arrêter dans le vert, mélodie à retenir). Gagner : +10 de trésorerie et +20 points ; perdre : −10 de trésorerie (jamais jusqu'à la faillite) ; refuser : rien. Pour essayer un mini-jeu sans jouer toute la partie : ajouter `?mini=pong`, `?mini=stop` ou `?mini=simon` à l'adresse du jeu (mode essai, rien n'est enregistré). Ces points ne comptent pas dans le score maximal, donc ils n'abaissent pas le palier atteint.
+
+## DRH pour un jour (Terminale, RHC)
+
+Jeu de gestion sur le chapitre « La recherche du mieux vivre au travail est-elle compatible avec les objectifs de performance ? » (Leroy Merlin / ADEO). Le fichier est `jeux/drh-pour-un-jour.html` ; il n'a pas de code d'accès. Les élèves saisissent prénom + initiale du nom.
+
+- **Déroulement** : 12 mois (12 événements, 4 choix chacun, mélangés à chaque partie). Cinq jauges : santé, motivation, marque employeur, ventes, budget (une action trop chère est grisée). Un indice global sur 100 évolue en direct avec les jauges et la réussite aux défis.
+- **Défis** après chaque décision, en rotation : « interne ou externe ? » (`INTERNE_EXTERNE`), étude d'indicateurs sociaux (`INDICATEURS`, avec calculs d'évolution), « quelle notion du cours ? » (`NOTIONS`) et « vrai, faux ou ça dépend ? » (`VFS`). Une bonne réponse améliore des jauges, une mauvaise les dégrade.
+- **Banques de questions** : 40 questions par type et 10 scénarios d'indicateurs ; chaque partie en tire 9 de chaque type et 3 scénarios. Pour en ajouter : compléter les tableaux au début du script (une ligne par question).
+- Les scénarios « Bricolo Plus » sont fictifs ; les données ADEO viennent du rapport d'impacts 2025.
 
 ### Connexion qui coupe
 

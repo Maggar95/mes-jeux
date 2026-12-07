@@ -60,6 +60,21 @@ window.MESJEUX_GAMES = [
     }
   },
   {
+    id: "drh-pour-un-jour",
+    section: "terminale",
+    sub: "rhc",
+    title: "DRH pour un jour",
+    file: "jeux/drh-pour-un-jour.html",
+    blurb: "Tu diriges les ressources humaines d'un magasin de bricolage pendant 12 mois. Santé, motivation, marque employeur, ventes, budget : chaque décision compte, et des défis (indicateurs sociaux, facteurs de motivation, notions du cours) font évoluer ton indice global.",
+    scoreLabel: "Score",
+    unit: " pts",
+    bg: "#14355e", fg: "#ffe45c",
+    detail: function (r) {
+      var d = r.details || {};
+      return d.bonnes == null ? "" : d.bonnes + "/" + d.repondues + " bonnes réponses" + (d.cls ? " · " + d.cls : "");
+    }
+  },
+  {
     id: "saint-gratien",
     section: "perso",
     title: "Direction ???",

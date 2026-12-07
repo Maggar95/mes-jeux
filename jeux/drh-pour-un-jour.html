@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRH pour un jour</title>
+<style>
+:root{
+  --papier:#fdfdf6; --ligne:#c9d8ee; --marge:#d9534f; --encre:#1f3a93; --texte:#1c2433;
+  --surligneur:#fff176; --ok:#2e7d32; --ko:#c62828; --carte:#ffffffcc; --bord:#1f3a9355;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --papier:#1b1f2a; --ligne:#2b3550; --marge:#b85450; --encre:#9db8ff; --texte:#e6e9f2;
+         --surligneur:#6b5d00; --ok:#81c784; --ko:#ef9a9a; --carte:#232a3acc; --bord:#9db8ff55; }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; color:var(--texte); font-family:"Segoe Print","Bradley Hand","Comic Sans MS","Chalkboard SE",cursive,sans-serif;
+  background-color:var(--papier);
+  background-image:
+    linear-gradient(90deg, transparent 47px, var(--marge) 47px, var(--marge) 49px, transparent 49px),
+    linear-gradient(var(--ligne) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ligne) 1px, transparent 1px);
+  background-size:100% 100%, 100% 32px, 32px 100%;
+  min-height:100vh; line-height:1.45;
+}
+#app{max-width:760px; margin:0 auto; padding:18px 16px 40px 64px}
+h1,h2,h3{color:var(--encre); margin:.2em 0 .4em}
+h1{font-size:1.9rem} h2{font-size:1.35rem} h3{font-size:1.1rem}
+.surligne{background:linear-gradient(transparent 55%, var(--surligneur) 55%); padding:0 3px}
+.carte{background:var(--carte); border:2px solid var(--bord); border-radius:10px; padding:14px 16px; margin:12px 0}
+button{
+  font:inherit; color:var(--texte); background:var(--carte); border:2px solid var(--encre);
+  border-radius:8px; padding:10px 12px; cursor:pointer; text-align:left; width:100%; margin:6px 0;
+}
+button:hover:not(:disabled){background:var(--surligneur)}
+button:disabled{opacity:.5; cursor:not-allowed}
+button.principal{background:var(--encre); color:var(--papier); text-align:center; font-weight:bold; width:auto; padding:10px 22px}
+button.ok{border-color:var(--ok); background:color-mix(in srgb, var(--ok) 18%, transparent)}
+button.ko{border-color:var(--ko); background:color-mix(in srgb, var(--ko) 18%, transparent)}
+input{font:inherit; padding:9px 10px; border:2px solid var(--encre); border-radius:8px; background:var(--papier); color:var(--texte); width:100%}
+.jauges{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; position:sticky; top:0; z-index:5;
+  background:var(--papier); padding:8px 0; border-bottom:2px solid var(--encre)}
+.jauge{font-size:.85rem}
+.barre{height:12px; border:1.5px solid var(--encre); border-radius:7px; overflow:hidden; background:transparent}
+.barre>i{display:block; height:100%; background:var(--encre); transition:width .6s}
+.barre.bas>i{background:var(--ko)}
+.puces span{display:inline-block; margin:2px 6px 2px 0; padding:1px 8px; border-radius:12px; font-size:.85rem; border:1.5px solid var(--bord)}
+.plus{color:var(--ok)} .moins{color:var(--ko)}
+table{border-collapse:collapse; width:100%; margin:8px 0; background:var(--carte)}
+th,td{border:1.5px solid var(--bord); padding:6px 8px; text-align:center}
+th{color:var(--encre)}
+.mois{color:var(--marge); font-weight:bold}
+.petit{font-size:.85rem; opacity:.85}
+.expl{border-left:5px solid var(--encre); padding:6px 12px; margin:10px 0; background:var(--carte)}
+.score{font-size:2.4rem; color:var(--encre); font-weight:bold}
+@media (max-width:520px){ #app{padding-left:58px} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="../js/config.js"></script>
+<script src="../js/games.js"></script>
+<script src="../js/scores.js"></script>
+<script>window.MESJEUX_GAME="drh-pour-un-jour";</script>
+<script src="../js/access.js"></script>
+<script>
+/* ============ DONNÉES DU JEU ============ */
+const NOMS = {sante:"❤️ Santé", motiv:"🔥 Motivation", marque:"⭐ Marque employeur", ventes:"🛒 Ventes", budget:"💶 Budget"};
+
+const MOIS = [
+ { titre:"Septembre — Mal de dos au rayon peinture",
+   contexte:"Plusieurs conseillers de vente se plaignent de douleurs au dos : les pots de peinture sont lourds et les rotations nombreuses. Certains jurent qu'ils ont pris du poids depuis la rentrée. Que décides-tu ?",
+   options:[
+    {t:"Acheter du matériel de manutention (chariots, aides au levage)", e:{sante:15,motiv:8,marque:3,ventes:0,budget:-20},
+     note:"Action de prévention des TMS : elle protège la santé physique (QVCT) et agit sur un facteur de motivation externe (conditions de travail)."},
+    {t:"Refaire une réunion sur les « bons gestes et postures »", e:{sante:4,motiv:-2,marque:0,ventes:0,budget:-2},
+     note:"Peu coûteux mais limité : on demande aux salariés de s'adapter sans changer les conditions matérielles."},
+    {t:"Ne rien changer pour tenir les objectifs de vente", e:{sante:-12,motiv:-8,marque:-2,ventes:6,budget:0},
+     note:"Gain de court terme sur les ventes, mais risque d'accidents, d'arrêts et de démotivation : la performance sociale se dégrade."},
+    {t:"Embaucher un renfort en rayon", e:{sante:8,motiv:6,marque:2,ventes:3,budget:-15},
+     note:"Réduit la charge de travail et améliore l'organisation, mais coûte cher et ne supprime pas le port de charges."}
+   ]},
+ { titre:"Octobre — L'absentéisme monte",
+   contexte:"Le taux d'absentéisme maladie du magasin augmente. Les équipes sont fatiguées et les arrêts se multiplient. Quelle réponse ?",
+   options:[
+    {t:"Mettre en place une plateforme d'écoute psychologique", e:{sante:8,motiv:6,marque:4,ventes:0,budget:-12},
+     note:"Action de prévention des risques psychosociaux (RPS) : elle améliore la santé psychologique et l'image de l'entreprise."},
+    {t:"Organiser des entretiens individuels avec les managers", e:{sante:3,motiv:7,marque:1,ventes:-2,budget:-4},
+     note:"Améliore la relation avec le manager (facteur externe) et permet de repérer les difficultés, au prix de temps passé."},
+    {t:"Renforcer les contrôles des arrêts maladie", e:{sante:-3,motiv:-12,marque:-8,ventes:2,budget:0},
+     note:"Réponse par la méfiance : elle traite le symptôme, pas les causes, et abîme le climat social et la marque employeur."},
+    {t:"Créer une prime d'assiduité", e:{sante:-2,motiv:3,marque:0,ventes:2,budget:-10},
+     note:"La rémunération est un facteur externe, mais une prime peut pousser à venir travailler malade : effet douteux sur la santé."}
+   ]},
+ { titre:"Novembre — Pic d'activité avant les fêtes",
+   contexte:"Les promotions de fin d'année font exploser l'affluence : les guirlandes disparaissent plus vite que les stocks. Il faut absorber la charge de travail. Que fais-tu ?",
+   options:[
+    {t:"Imposer des heures supplémentaires à l'équipe", e:{sante:-10,motiv:-6,marque:-2,ventes:12,budget:-8},
+     note:"Efficace pour les ventes, mais horaires contraignants et fatigue : la QVCT est sacrifiée à la performance."},
+    {t:"Recruter des saisonniers et les former", e:{sante:0,motiv:3,marque:3,ventes:8,budget:-14},
+     note:"Absorbe la charge sans épuiser l'équipe, mais l'investissement est important."},
+    {t:"Construire les plannings avec les équipes", e:{sante:2,motiv:8,marque:2,ventes:5,budget:-3},
+     note:"Agir sur l'organisation et les horaires, dimension de la QVCT, tout en impliquant les salariés."},
+    {t:"Annuler les congés de décembre", e:{sante:-8,motiv:-14,marque:-8,ventes:10,budget:0},
+     note:"Gain immédiat, mais forte démotivation et dégradation de l'image : attention au coût à moyen terme."}
+   ]},
+ { titre:"Décembre — Les candidats hésitent",
+   contexte:"Plusieurs postes sont à pourvoir et les candidats refusent les offres. Le magasin manque d'attractivité. L'un d'eux a même demandé si la perceuse était fournie avec la fiche de poste. Comment réagis-tu ?",
+   options:[
+    {t:"Refaire l'annonce avec des témoignages de salariés et la formation proposée", e:{sante:0,motiv:3,marque:12,ventes:2,budget:-6},
+     note:"Action sur la marque employeur : valoriser l'image de l'entreprise auprès des futurs collaborateurs pour attirer et fidéliser."},
+    {t:"Augmenter fortement le salaire d'embauche", e:{sante:0,motiv:-3,marque:6,ventes:2,budget:-18},
+     note:"Attire, mais coûteux et injuste pour les salariés déjà en poste : risque de démotivation."},
+    {t:"Ne rien faire et répartir la charge sur l'équipe", e:{sante:-4,motiv:-4,marque:-2,ventes:-6,budget:0},
+     note:"Économie apparente, mais surcharge de l'équipe et ventes perdues faute de personnel."},
+    {t:"Passer par l'intérim", e:{sante:0,motiv:-2,marque:0,ventes:3,budget:-10},
+     note:"Solution rapide mais sans effet sur la fidélisation ni sur l'image de l'employeur."}
+   ]},
+ { titre:"Janvier — Une idée venue des salariés",
+   contexte:"Une équipe propose un projet : « Je bricole à l'école », des ateliers de bricolage dans des écoles voisines. Il demande du temps de travail. Ta décision ?",
+   options:[
+    {t:"Soutenir le projet en laissant du temps de travail", e:{sante:2,motiv:12,marque:10,ventes:3,budget:-8},
+     note:"Reconnaissance et autonomie (facteurs internes et externes de motivation), et démarche de RSE qui valorise l'image de l'enseigne."},
+    {t:"Refuser pour rester concentré sur les ventes", e:{sante:0,motiv:-10,marque:-2,ventes:5,budget:0},
+     note:"Les ventes y gagnent un peu, mais on décourage l'initiative : la culture d'autonomie et de confiance s'effrite."},
+    {t:"Accepter, mais en dehors des heures de travail", e:{sante:-2,motiv:-2,marque:4,ventes:0,budget:0},
+     note:"Pas de coût, mais on demande un effort supplémentaire : la reconnaissance reste faible."},
+    {t:"Confier le projet au service communication", e:{sante:0,motiv:2,marque:8,ventes:0,budget:-10},
+     note:"Bénéfice d'image, mais les salariés à l'origine de l'idée perdent leur initiative."}
+   ]},
+ { titre:"Février — Bilan de l'année : que faire du budget ?",
+   contexte:"C'est la fin de l'exercice. Il reste un peu de budget et les équipes attendent un signe de reconnaissance. Que choisis-tu ?",
+   options:[
+    {t:"Financer un plan de formation", e:{sante:0,motiv:10,marque:6,ventes:4,budget:-14},
+     note:"La formation développe les compétences et l'envie de progresser (facteur interne), et sert la performance."},
+    {t:"Promouvoir deux salariés en interne", e:{sante:0,motiv:10,marque:8,ventes:2,budget:-10},
+     note:"La promotion interne signale que l'on progresse dans l'entreprise : elle motive et améliore la marque employeur."},
+    {t:"Verser une prime exceptionnelle à tous", e:{sante:0,motiv:8,marque:2,ventes:0,budget:-22},
+     note:"La rémunération est un facteur externe : effet rapide mais souvent de courte durée et très coûteux."},
+    {t:"Réduire les dépenses de formation pour dégager de la marge", e:{sante:0,motiv:-10,marque:-6,ventes:-2,budget:10},
+     note:"Économie immédiate, mais les salariés se sentent moins valorisés et moins en situation de progresser."}
+   ]},
+ /* ----- Année 2 ----- */
+ { titre:"Mars — Nouvelle année, nouveau rayon", budgetPlus:50,
+   contexte:"Nouvelle année : le groupe te verse un budget supplémentaire (+50). Le magasin ouvre un rayon en libre-service qui bouleverse l'organisation des équipes. Comment conduis-tu le changement ?",
+   options:[
+    {t:"Associer les équipes à la réorganisation (ateliers de travail)", e:{sante:2,motiv:9,marque:2,ventes:3,budget:-5},
+     note:"Impliquer les salariés dans l'organisation du travail renforce la confiance et l'autonomie : facteurs de motivation et dimension « organisation » de la QVCT."},
+    {t:"Imposer la nouvelle organisation du jour au lendemain", e:{sante:-5,motiv:-10,marque:-2,ventes:8,budget:0},
+     note:"Rapide et efficace à court terme, mais source de stress (RPS) et de démotivation."},
+    {t:"Former les équipes au nouveau rayon avant l'ouverture", e:{sante:2,motiv:6,marque:3,ventes:6,budget:-12},
+     note:"La formation rassure, développe les compétences et sert directement la performance."},
+    {t:"Confier toute la réorganisation à un cabinet de conseil", e:{sante:0,motiv:-3,marque:1,ventes:5,budget:-20},
+     note:"Solution coûteuse qui met les salariés à distance de la décision."}
+   ]},
+ { titre:"Avril — Un avis négatif en ligne",
+   contexte:"Un salarié publie un avis sur un site d'emploi : conditions de travail pénibles en caisse et manque de reconnaissance. L'avis est lu par de futurs candidats. Que fais-tu ?",
+   options:[
+    {t:"Répondre avec transparence et ouvrir une enquête sur les postes de caisse", e:{sante:2,motiv:5,marque:6,ventes:0,budget:-4},
+     note:"La perception de la qualité de vie varie selon les métiers : écouter permet de corriger et protège la marque employeur."},
+    {t:"Demander le retrait de l'avis", e:{sante:0,motiv:-8,marque:-6,ventes:0,budget:-1},
+     note:"Réaction défensive qui aggrave le sentiment de ne pas être écouté."},
+    {t:"Aménager les postes de caisse (sièges, rotations des tâches)", e:{sante:10,motiv:8,marque:5,ventes:0,budget:-14},
+     note:"Action concrète sur les conditions matérielles et l'organisation du travail."},
+    {t:"Ignorer l'avis, ce n'est qu'un cas isolé", e:{sante:0,motiv:-3,marque:-5,ventes:0,budget:0},
+     note:"Le problème peut être partagé par d'autres salariés et nuit à l'attractivité de l'entreprise."}
+   ]},
+ { titre:"Mai — La question du télétravail",
+   contexte:"Les fonctions support demandent plus de télétravail. Les conseillers de vente et les caissiers ne peuvent pas télétravailler : risque de sentiment d'injustice.",
+   options:[
+    {t:"Télétravail 2 jours pour le support, et plannings plus souples pour les équipes magasin", e:{sante:3,motiv:8,marque:4,ventes:0,budget:-6},
+     note:"Chaque métier a des contraintes différentes : compenser limite le sentiment d'injustice."},
+    {t:"Télétravail pour le support uniquement, sans autre mesure", e:{sante:0,motiv:-2,marque:2,ventes:0,budget:0},
+     note:"Cette mesure améliore la qualité de vie de certains, mais creuse les écarts entre métiers."},
+    {t:"Refuser le télétravail pour tout le monde", e:{sante:0,motiv:-8,marque:-4,ventes:2,budget:0},
+     note:"Égalité apparente, mais perte d'attractivité et de motivation."},
+    {t:"Offrir une prime de transport à tous", e:{sante:0,motiv:4,marque:2,ventes:0,budget:-10},
+     note:"La rémunération est un facteur externe : effet réel mais sans lien avec l'organisation du travail."}
+   ]},
+ { titre:"Juin — Renégocier l'accord QVCT",
+   contexte:"Les représentants du personnel demandent de renégocier l'accord sur la qualité de vie et des conditions de travail. La direction veut limiter les coûts.",
+   options:[
+    {t:"Négocier de bonne foi avec des indicateurs de suivi partagés", e:{sante:4,motiv:8,marque:6,ventes:0,budget:-7},
+     note:"Le dialogue social et le suivi par indicateurs sociaux renforcent la performance sociale."},
+    {t:"Reporter la négociation", e:{sante:0,motiv:-7,marque:-4,ventes:0,budget:0},
+     note:"Le report est perçu comme un manque de considération."},
+    {t:"Accepter toutes les demandes", e:{sante:6,motiv:10,marque:5,ventes:-2,budget:-24},
+     note:"Très bon pour les salariés, mais budget épuisé : la performance économique est menacée."},
+    {t:"Réduire l'accord au minimum légal", e:{sante:-2,motiv:-8,marque:-6,ventes:0,budget:4},
+     note:"Économie immédiate, mais dégradation du climat social et de l'image de l'entreprise."}
+   ]},
+ { titre:"Juillet — Des maladies professionnelles",
+   contexte:"Le bilan annuel révèle plusieurs salariés touchés par des maladies professionnelles liées aux gestes répétitifs. Que décides-tu ?",
+   options:[
+    {t:"Analyser les postes et lancer un plan de prévention des TMS", e:{sante:14,motiv:5,marque:3,ventes:-1,budget:-14},
+     note:"La prévention des TMS est l'une des priorités santé du groupe : elle réduit les arrêts et les coûts."},
+    {t:"Renforcer le suivi des arrêts et l'écoute psychologique", e:{sante:6,motiv:4,marque:1,ventes:0,budget:-8},
+     note:"Utile, mais cela traite les conséquences, pas les causes."},
+    {t:"Changer simplement les salariés de poste", e:{sante:3,motiv:-2,marque:0,ventes:0,budget:-1},
+     note:"Solution rapide mais partielle."},
+    {t:"Considérer que c'est un risque inévitable du métier", e:{sante:-10,motiv:-8,marque:-6,ventes:0,budget:0},
+     note:"Ignorer les risques professionnels dégrade la performance sociale et expose l'entreprise."}
+   ]},
+ { titre:"Août — Des objectifs de vente très ambitieux",
+   contexte:"Le groupe fixe des objectifs de vente en forte hausse pour la rentrée. Comment les présentes-tu à ton équipe ?",
+   options:[
+    {t:"Fixer les objectifs avec les équipes, expliquer et adapter les moyens", e:{sante:1,motiv:6,marque:3,ventes:8,budget:-6},
+     note:"Concilier objectifs économiques et implication des salariés : c'est la logique de la QVCT."},
+    {t:"Imposer les objectifs avec un classement individuel public", e:{sante:-6,motiv:-10,marque:-4,ventes:10,budget:0},
+     note:"Forte pression : risque de RPS et de climat de travail dégradé."},
+    {t:"Accompagner avec du renfort et de la formation", e:{sante:3,motiv:6,marque:3,ventes:6,budget:-16},
+     note:"Des moyens à la hauteur des objectifs, au prix d'un investissement."},
+    {t:"Contester les objectifs auprès du groupe sans informer l'équipe", e:{sante:0,motiv:-2,marque:0,ventes:-3,budget:0},
+     note:"L'équipe reste dans l'incertitude, sans avancée concrète."}
+   ]}
+];
+
+/* Défi « interne ou externe » : tirage de 6 affirmations parmi 8 */
+const INTERNE_EXTERNE = [
+ {t:"« Je suis fière de conseiller un client sur son projet. »", r:"interne",
+  e:"La fierté est un sentiment propre à l'individu : facteur interne."},
+ {t:"« Mon manager nous fait confiance et écoute nos idées. »", r:"externe",
+  e:"La relation avec le manager vient de l'environnement de travail : facteur externe."},
+ {t:"« Depuis que nous avons du matériel pour porter les charges, je me sens mieux. »", r:"externe",
+  e:"Les conditions de travail sont un facteur externe à l'individu."},
+ {t:"« J'ai envie de progresser et de devenir responsable de rayon. »", r:"interne",
+  e:"L'envie de progresser est un facteur interne."},
+ {t:"« La direction nous informe bien des changements dans le magasin. »", r:"externe",
+  e:"La communication interne est un facteur externe."},
+ {t:"« Mon travail est utile : j'aide des clients à réaliser leur logement. »", r:"interne",
+  e:"Le sentiment d'utilité est un facteur interne."},
+ {t:"« Ma rémunération a augmenté de 3 % cette année. »", r:"externe",
+  e:"La rémunération est un facteur externe."},
+ {t:"« J'aime mon métier, je suis passionné de bricolage. »", r:"interne",
+  e:"Le goût pour son métier est un facteur interne."},
+ {t:"« Je suis fier d'appartenir à l'équipe qui a lancé le projet « Je bricole à l'école ». »", r:"interne",
+  e:"La fierté est un sentiment propre à l'individu : facteur interne."},
+ {t:"« Mes horaires sont stables et mon planning m'est donné à l'avance. »", r:"externe",
+  e:"L'organisation et les horaires de travail dépendent de l'entreprise : facteur externe."},
+ {t:"« J'ai envie de réussir ce défi pour montrer de quoi je suis capable. »", r:"interne",
+  e:"L'envie de réussir et de progresser vient de l'individu : facteur interne."},
+ {t:"« Mon manager me donne régulièrement du retour sur mon travail. »", r:"externe",
+  e:"La relation avec le manager est un facteur externe."}
+];
+
+/* Défi « indicateurs sociaux » : 3 scénarios (un tous les deux mois) */
+const INDICATEURS = [
+ { titre:"Groupe ADEO (données publiques du rapport d'impacts 2025)",
+   lignes:[["Taux de fréquence des accidents du travail",12.8,9.5,""],["Absentéisme maladie",5.5,5.6," %"],["Jours de travail perdus",113797,107464,""]],
+   q1:{q:"Quelle est l'évolution du taux de fréquence des accidents entre 2024 et 2025 ?",
+       c:[{t:"− 26 %",ok:true},{t:"− 3,3 %",ok:false},{t:"+ 35 %",ok:false},{t:"− 35 %",ok:false}],
+       e:"(9,5 − 12,8) / 12,8 ≈ − 26 %. On divise toujours la variation par la valeur de départ."},
+   q2:{q:"La performance sociale progresse-t-elle sur tous ces indicateurs ?",
+       c:[{t:"Non : les accidents baissent mais l'absentéisme augmente légèrement",ok:true},
+          {t:"Oui : deux indicateurs sur trois s'améliorent, donc tout va bien",ok:false},
+          {t:"Oui : la baisse des accidents suffit à prouver la performance sociale",ok:false}],
+       e:"Un seul indicateur ne suffit pas : il faut les lire ensemble. Ici l'absentéisme passe de 5,5 % à 5,6 %."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Taux de fréquence des accidents",8,10,""],["Absentéisme maladie",6.0,4.8," %"],["Départs de salariés (turnover)",18,12," %"]],
+   q1:{q:"Quelle est l'évolution du taux d'absentéisme entre l'année N-1 et l'année N ?",
+       c:[{t:"− 20 %",ok:true},{t:"− 1,2 %",ok:false},{t:"− 25 %",ok:false},{t:"− 12 %",ok:false}],
+       e:"(4,8 − 6,0) / 6,0 = − 20 %. Attention à ne pas confondre points de pourcentage (− 1,2 point) et variation en % (− 20 %)."},
+   q2:{q:"Quel est le bon commentaire de ces résultats ?",
+       c:[{t:"Résultat mixte : le climat social s'améliore, mais la sécurité se dégrade",ok:true},
+          {t:"La performance sociale s'améliore sur tous les indicateurs",ok:false},
+          {t:"La performance sociale se dégrade sur tous les indicateurs",ok:false}],
+       e:"Les accidents augmentent (8 → 10), alors que l'absentéisme et les départs diminuent. Il faut nuancer."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["NPS collaborateur (points)",35,50,""],["Heures de formation par salarié",28,34," h"],["Ventes (variation annuelle)","","+ 3 %",""]],
+   q1:{q:"Quelle est l'évolution des heures de formation par salarié ?",
+       c:[{t:"+ 21 %",ok:true},{t:"+ 6 %",ok:false},{t:"+ 18 %",ok:false},{t:"+ 34 %",ok:false}],
+       e:"(34 − 28) / 28 ≈ + 21 %. + 6 h est une variation en valeur, pas en pourcentage."},
+   q2:{q:"Le directeur affirme : « La hausse des ventes de 3 % s'explique par la qualité de vie au travail. » Peut-on l'affirmer ?",
+       c:[{t:"Non : rien ne prouve ce lien, d'autres facteurs peuvent jouer (prix, offre, marché)",ok:true},
+          {t:"Oui : le NPS et la formation progressent en même temps que les ventes",ok:false},
+          {t:"Oui : la QVCT est la seule explication possible",ok:false}],
+       e:"Une coïncidence n'est pas une preuve : il faut rester prudent sur le lien de cause à effet."} }
+];
+
+/* Troisième question d'indicateurs pour chaque scénario */
+INDICATEURS[0].q3 = {q:"Quelle est l'évolution du nombre de jours de travail perdus ?",
+  c:[{t:"− 5,6 %",ok:true},{t:"− 6 333 %",ok:false},{t:"− 0,6 %",ok:false},{t:"+ 5,9 %",ok:false}],
+  e:"(107 464 − 113 797) / 113 797 ≈ − 5,6 %. Le résultat d'un taux d'évolution est un pourcentage, pas un nombre de jours."};
+INDICATEURS[1].q3 = {q:"Quelle est l'évolution du taux de départs (turnover) ?",
+  c:[{t:"− 33 %",ok:true},{t:"− 6 %",ok:false},{t:"− 50 %",ok:false},{t:"− 12 %",ok:false}],
+  e:"(12 − 18) / 18 ≈ − 33 %. La baisse de 6 points de pourcentage correspond à − 33 % par rapport au départ."};
+INDICATEURS[2].q3 = {q:"Quelle est l'évolution du NPS collaborateur ?",
+  c:[{t:"+ 43 %",ok:true},{t:"+ 15 %",ok:false},{t:"+ 30 %",ok:false},{t:"+ 50 %",ok:false}],
+  e:"(50 − 35) / 35 ≈ + 43 %. On divise la variation (15 points) par la valeur de départ (35)."};
+
+/* Défi « Quelle notion ? » */
+const NOTIONS_CHOIX = ["La QVCT","La RSE","La performance sociale","La marque employeur","La motivation"];
+const NOTIONS = [
+ {t:"L'entreprise publie chaque année son taux de fréquence des accidents du travail et son absentéisme.", r:2,
+  e:"Les indicateurs sociaux servent à mesurer la performance sociale."},
+ {t:"L'enseigne s'engage volontairement à prendre en compte les effets de son activité sur ses salariés, ses clients et l'environnement.", r:1,
+  e:"C'est la définition de la RSE : une démarche volontaire envers les parties prenantes, au-delà du seul profit."},
+ {t:"La direction achète du matériel de manutention et signe un accord sur les horaires pour concilier conditions de travail et performance.", r:0,
+  e:"La QVCT regroupe les actions qui améliorent les conditions de travail tout en servant la performance."},
+ {t:"L'entreprise est classée dans un palmarès « où il fait bon travailler » et le met en avant dans ses offres d'emploi.", r:3,
+  e:"La marque employeur est l'image que l'entreprise donne d'elle-même auprès des salariés et des candidats."},
+ {t:"Une salariée reste investie car son manager lui fait confiance et qu'elle est fière de son métier.", r:4,
+  e:"Facteurs internes (fierté) et externes (manager) qui poussent à s'investir : c'est la motivation."},
+ {t:"Le taux de stabilité des salariés atteint 85,7 %.", r:2,
+  e:"C'est un indicateur social : il aide à apprécier la performance sociale."},
+ {t:"Une entreprise met en place des actions sociales qui vont au-delà de la seule recherche du profit.", r:1,
+  e:"Prendre en compte volontairement les intérêts des parties prenantes relève de la RSE."},
+ {t:"Le magasin propose deux jours de télétravail aux fonctions support et ajuste les horaires de chacun.", r:0,
+  e:"Organisation, durée et horaires de travail sont des dimensions de la QVCT."},
+ {t:"Des témoignages de salariés sont publiés sur le site carrières pour attirer des candidats.", r:3,
+  e:"Valoriser l'image de l'entreprise pour attirer et fidéliser : c'est la marque employeur."},
+ {t:"Un salarié s'investit davantage depuis qu'il peut se former et progresser.", r:4,
+  e:"L'envie de progresser est un facteur interne de motivation."},
+ {t:"L'entreprise mesure si les attentes de ses salariés sont satisfaites grâce à des indicateurs.", r:2,
+  e:"La performance sociale est la capacité à satisfaire les attentes des salariés, mesurée par des indicateurs sociaux."},
+ {t:"L'entreprise limite le port de charges et met en place une plateforme d'écoute pour la santé de ses salariés.", r:0,
+  e:"Prévention des TMS et des RPS : ce sont des actions de QVCT."}
+];
+
+/* Défi « Vrai, faux ou ça dépend » */
+const VFS = [
+ {t:"La RSE est une obligation légale qui impose les mêmes actions à toutes les entreprises.", r:"Faux",
+  e:"La RSE est une démarche volontaire de l'entreprise envers ses parties prenantes."},
+ {t:"Un NPS collaborateur élevé prouve que tous les salariés sont motivés.", r:"Ça dépend",
+  e:"C'est un indicateur utile, mais il mesure une moyenne et ne dit rien sur la situation de chacun."},
+ {t:"La marque employeur sert uniquement à attirer des clients.", r:"Faux",
+  e:"Elle s'adresse aux salariés et aux futurs candidats : attirer et fidéliser."},
+ {t:"La QVCT concilie l'amélioration des conditions de travail et la performance de l'entreprise.", r:"Vrai",
+  e:"C'est la définition de la QVCT."},
+ {t:"La rémunération est un facteur de motivation interne.", r:"Faux",
+  e:"La rémunération est un facteur externe à l'individu."},
+ {t:"Une baisse des accidents du travail peut réduire les coûts de l'entreprise.", r:"Vrai",
+  e:"Moins d'accidents, c'est moins de jours perdus, moins de coûts et une meilleure productivité."},
+ {t:"Améliorer la qualité de vie au travail garantit automatiquement de meilleures ventes.", r:"Faux",
+  e:"Le lien n'est ni automatique ni prouvé : d'autres facteurs jouent."},
+ {t:"La performance sociale se mesure à l'aide d'indicateurs sociaux.", r:"Vrai",
+  e:"Accidents, absentéisme, stabilité, formation : ce sont des indicateurs sociaux."},
+ {t:"Un même dispositif de QVCT est perçu de la même façon par tous les métiers.", r:"Faux",
+  e:"La perception varie selon les métiers (caisse, rayon, bureau)."},
+ {t:"Une entreprise peut avoir de bons résultats économiques et une performance sociale à améliorer.", r:"Vrai",
+  e:"Les deux dimensions ne vont pas toujours de pair : c'est tout l'enjeu du chapitre."},
+ {t:"Les actions en faveur du bien-être des salariés coûtent toujours plus qu'elles ne rapportent.", r:"Ça dépend",
+  e:"Elles ont un coût immédiat, mais peuvent réduire accidents, absentéisme et départs à moyen terme."}
+];
+
+/* ===== Banques de questions élargies (tirage au sort à chaque partie) ===== */
+INTERNE_EXTERNE.push(
+ {t:"« Ma prime de fin d'année est tombée : je file m'acheter une perceuse que je n'utiliserai jamais. »", r:"externe", e:"La rémunération est un facteur externe."},
+ {t:"« Je me sens utile quand je sauve un client perdu devant 47 références de vis. »", r:"interne", e:"Le sentiment d'utilité est un facteur interne."},
+ {t:"« Mon poste a été réaménagé : je travaille assis et sans port de charges. »", r:"externe", e:"Le cadre et les conditions de travail sont un facteur externe."},
+ {t:"« J'aime apprendre de nouveaux produits : c'est ce qui me plaît dans ce métier. »", r:"interne", e:"Le goût pour son métier est un facteur interne."},
+ {t:"« Les réunions d'équipe m'expliquent clairement les objectifs du magasin. »", r:"externe", e:"La communication interne est un facteur externe."},
+ {t:"« Je suis fière du chemin parcouru depuis mon arrivée. »", r:"interne", e:"La fierté est un sentiment propre à l'individu : facteur interne."},
+ {t:"« Mon travail est varié : je passe du conseil à la mise en rayon. »", r:"externe", e:"Le contenu du travail est un facteur externe."},
+ {t:"« Je veux devenir formateur dans l'entreprise. »", r:"interne", e:"L'envie de progresser est un facteur interne."},
+ {t:"« Mon responsable reconnaît mes efforts devant toute l'équipe. »", r:"externe", e:"La relation avec le manager est un facteur externe."},
+ {t:"« Ma passion pour la décoration me donne envie de bien conseiller. »", r:"interne", e:"Le goût pour son métier est un facteur interne."},
+ {t:"« La salle de pause vient d'être rénovée. »", r:"externe", e:"Le cadre de travail est un facteur externe."},
+ {t:"« J'ai le sentiment de progresser chaque semaine. »", r:"interne", e:"L'envie et le sentiment de progresser sont des facteurs internes."}
+);
+NOTIONS.push(
+ {t:"L'entreprise publie le nombre d'heures de formation par salarié et son taux de promotion interne.", r:2, e:"Ce sont des indicateurs sociaux qui servent à apprécier la performance sociale."},
+ {t:"L'entreprise finance des ateliers dans les écoles du quartier sans y être obligée.", r:1, e:"Une action volontaire envers la société et les parties prenantes relève de la RSE."},
+ {t:"Le magasin adapte les plannings, forme ses équipes aux bons gestes et propose du télétravail aux fonctions support.", r:0, e:"Conditions matérielles, santé, organisation et horaires : ce sont des dimensions de la QVCT."},
+ {t:"Le groupe diffuse sur les réseaux sociaux des vidéos de collaborateurs (musique dynamique et sourires un peu trop larges) pour recruter.", r:3, e:"Soigner son image auprès des candidats pour les attirer : c'est la marque employeur."},
+ {t:"Un vendeur se sent reconnu par son manager, a envie de progresser et s'investit dans son travail.", r:4, e:"Facteurs internes et externes qui poussent à s'investir : c'est la motivation."},
+ {t:"L'entreprise suit chaque année les accidents du travail, l'absentéisme et la stabilité de ses équipes.", r:2, e:"Le suivi d'indicateurs sociaux mesure la performance sociale."},
+ {t:"Une entreprise réduit son impact environnemental et soutient ses salariés au-delà de ses obligations.", r:1, e:"Prendre en compte volontairement les effets de son activité : c'est la RSE."},
+ {t:"Un accord d'entreprise prévoit des mesures de santé, de sécurité et d'organisation du travail pour concilier salariés et performance.", r:0, e:"C'est la définition même de la QVCT."},
+ {t:"L'entreprise est reconnue comme employeur attractif, ce qui l'aide à fidéliser ses salariés.", r:3, e:"Attirer et fidéliser grâce à son image d'employeur : marque employeur."},
+ {t:"Un salarié est plus impliqué depuis que son travail est mieux reconnu et plus varié.", r:4, e:"Contenu du travail et reconnaissance influencent l'implication : motivation."},
+ {t:"Le taux de fréquence des accidents est passé de 12,8 à 9,5.", r:2, e:"C'est un indicateur social : il mesure la performance sociale."},
+ {t:"Une plateforme d'écoute psychologique est ouverte à tous les salariés pour prévenir les risques psychosociaux.", r:0, e:"Prévention des RPS : action de QVCT."}
+);
+VFS.push(
+ {t:"Un indicateur social isolé suffit à juger la performance sociale d'une entreprise.", r:"Faux", e:"Il faut croiser plusieurs indicateurs : les accidents peuvent baisser alors que l'absentéisme augmente."},
+ {t:"La motivation dépend uniquement du salaire : un salarié payé en cartes de fidélité du magasin serait donc ravi.", r:"Faux", e:"Elle dépend de facteurs internes et externes : le salaire n'est que l'un d'eux."},
+ {t:"La QVCT concerne les conditions matérielles, la santé et la sécurité, l'organisation, les horaires et la rémunération.", r:"Vrai", e:"Ce sont les dimensions citées dans la définition de la QVCT."},
+ {t:"Une hausse des ventes prouve que la politique de QVCT fonctionne.", r:"Faux", e:"Le lien n'est pas prouvé : d'autres facteurs peuvent expliquer la hausse."},
+ {t:"Le télétravail concerne tous les métiers d'un magasin de la même façon.", r:"Faux", e:"Le télétravail est surtout possible pour les fonctions support, pas pour les conseillers de vente ni les caissiers."},
+ {t:"La RSE concerne uniquement les salariés de l'entreprise.", r:"Faux", e:"Elle concerne toutes les parties prenantes : salariés, clients, environnement."},
+ {t:"Un taux de stabilité élevé des salariés prouve à lui seul leur motivation.", r:"Ça dépend", e:"C'est un signe d'implication, mais il ne suffit pas à prouver la motivation."},
+ {t:"Investir dans la prévention des TMS n'a aucun effet sur la performance de l'entreprise.", r:"Faux", e:"Moins de douleurs, d'arrêts et d'accidents : plus de présence et de productivité."},
+ {t:"Une marque employeur attractive aide à recruter et à fidéliser.", r:"Vrai", e:"C'est sa fonction auprès des salariés et des futurs candidats."},
+ {t:"La motivation dépend de facteurs internes et de facteurs externes à l'individu.", r:"Vrai", e:"C'est la définition de la motivation dans le programme."},
+ {t:"Une entreprise qui réduit ses dépenses de formation améliore forcément sa performance.", r:"Ça dépend", e:"Économie immédiate, mais moins de compétences et de motivation à moyen terme."},
+ {t:"Si un rayon tourne sans personne, l'entreprise ne perd rien : les jours de travail perdus n'ont aucun coût.", r:"Faux", e:"Moins de salariés présents : moins de productivité et des coûts supplémentaires."},
+ {t:"La performance sociale désigne la capacité de l'organisation à satisfaire les attentes de ses salariés.", r:"Vrai", e:"C'est la définition, et elle se mesure avec des indicateurs sociaux."}
+);
+INDICATEURS.push(
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Taux de fréquence des accidents",15,12,""],["Absentéisme maladie",5,6," %"],["Heures de formation par salarié",20,30," h"]],
+   q1:{q:"Quelle est l'évolution du taux de fréquence des accidents ?", c:[{t:"− 20 %",ok:true},{t:"− 3 %",ok:false},{t:"− 25 %",ok:false},{t:"+ 20 %",ok:false}],
+       e:"(12 − 15) / 15 = − 20 %. On divise par la valeur de départ."},
+   q3:{q:"Quelle est l'évolution des heures de formation par salarié ?", c:[{t:"+ 50 %",ok:true},{t:"+ 10 %",ok:false},{t:"+ 33 %",ok:false},{t:"+ 150 %",ok:false}],
+       e:"(30 − 20) / 20 = + 50 %. Dix heures de plus, c'est la moitié de la valeur de départ."},
+   q2:{q:"Quel est le bon commentaire ?", c:[{t:"Résultat mixte : accidents en baisse et formation en hausse, mais absentéisme en hausse",ok:true},
+          {t:"Tous les indicateurs sociaux s'améliorent",ok:false},{t:"Tous les indicateurs sociaux se dégradent",ok:false}],
+       e:"Deux indicateurs progressent, un se dégrade : il faut nuancer."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["NPS collaborateur (points)",60,45,""],["Taux de stabilité des salariés",90,84," %"],["Promotion interne",40,50," %"]],
+   q1:{q:"Quelle est l'évolution du NPS collaborateur ?", c:[{t:"− 25 %",ok:true},{t:"− 15 %",ok:false},{t:"− 33 %",ok:false},{t:"+ 25 %",ok:false}],
+       e:"(45 − 60) / 60 = − 25 %. On divise par la valeur de départ (60)."},
+   q3:{q:"Quelle est l'évolution du taux de promotion interne ?", c:[{t:"+ 25 %",ok:true},{t:"+ 10 %",ok:false},{t:"+ 20 %",ok:false},{t:"+ 40 %",ok:false}],
+       e:"(50 − 40) / 40 = + 25 %. + 10 points de pourcentage ne veut pas dire + 10 %."},
+   q2:{q:"Seule la promotion interne progresse. Peut-on dire que les salariés sont plus motivés ?", c:[{t:"Non : le NPS et la stabilité baissent, la motivation ne peut pas se conclure sur un seul indicateur",ok:true},
+          {t:"Oui : une promotion interne en hausse prouve la motivation de tous",ok:false},{t:"Oui : les autres indicateurs n'ont aucune importance",ok:false}],
+       e:"Il faut croiser les indicateurs. Ici, deux signaux sur trois vont dans le mauvais sens."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Jours de travail perdus",2400,1800,""],["Absentéisme maladie",7.0,5.6," %"],["Ventes (variation annuelle)","","+ 6 %",""]],
+   q1:{q:"Quelle est l'évolution du nombre de jours de travail perdus ?", c:[{t:"− 25 %",ok:true},{t:"− 33 %",ok:false},{t:"− 600 %",ok:false},{t:"+ 25 %",ok:false}],
+       e:"(1 800 − 2 400) / 2 400 = − 25 %. Les 600 jours de moins sont une variation en valeur, pas en pourcentage."},
+   q3:{q:"Quelle est l'évolution de l'absentéisme maladie ?", c:[{t:"− 20 %",ok:true},{t:"− 1,4 %",ok:false},{t:"− 25 %",ok:false},{t:"− 14 %",ok:false}],
+       e:"(5,6 − 7,0) / 7,0 = − 20 %. La baisse de 1,4 point correspond à − 20 % par rapport au départ."},
+   q2:{q:"Le directeur affirme : « La baisse de l'absentéisme explique la hausse de 6 % des ventes. » Que répondre ?", c:[{t:"Elle peut y contribuer (plus de salariés présents), mais le lien n'est pas prouvé : d'autres facteurs jouent",ok:true},
+          {t:"C'est forcément la seule cause : tout le reste, c'est de la magie",ok:false},{t:"Aucun lien n'est possible entre les deux",ok:false}],
+       e:"Une corrélation n'est pas une preuve de cause à effet : il faut rester prudent."} }
+);
+
+/* ===== Banques de questions, lot 3 ===== */
+INTERNE_EXTERNE.push(
+ {t:"« Je suis heureux quand une cliente revient me dire que sa terrasse est réussie. »", r:"interne", e:"La fierté et le sentiment d'utilité sont des facteurs internes."},
+ {t:"« J'ai envie de décrocher le titre de meilleur conseiller du mois, par pur goût du défi. »", r:"interne", e:"L'envie de progresser et de se dépasser vient de l'individu : facteur interne."},
+ {t:"« J'adore expliquer comment fonctionne une scie sauteuse : c'est ma passion. »", r:"interne", e:"Le goût pour son métier est un facteur interne."},
+ {t:"« Je sens que mon travail compte pour que les gens aient un chez-soi agréable. »", r:"interne", e:"Le sentiment d'utilité est un facteur interne."},
+ {t:"« Je me suis fixé comme objectif de devenir chef de rayon d'ici deux ans. »", r:"interne", e:"L'envie de progresser est un facteur interne."},
+ {t:"« Je suis fier de mon équipe quand le rayon est impeccable un samedi de rush. »", r:"interne", e:"La fierté est un sentiment propre à l'individu : facteur interne."},
+ {t:"« Je tiens à bien faire mon travail : c'est une question d'amour-propre. »", r:"interne", e:"Cette exigence personnelle est un facteur interne."},
+ {t:"« J'ai maîtrisé le logiciel de caisse : je me sens enfin compétent. »", r:"interne", e:"Le sentiment de compétence et de progression est un facteur interne."},
+ {t:"« La direction a installé de nouveaux chariots élévateurs plus sûrs. »", r:"externe", e:"Les conditions de travail sont un facteur externe."},
+ {t:"« J'ai obtenu une augmentation après mon entretien annuel. »", r:"externe", e:"La rémunération est un facteur externe."},
+ {t:"« Mon manager m'a laissé choisir mes jours de repos. »", r:"externe", e:"L'organisation du travail et la relation avec le manager sont des facteurs externes."},
+ {t:"« Le magasin propose des formations pendant le temps de travail. »", r:"externe", e:"C'est l'entreprise qui crée ces conditions : facteur externe."},
+ {t:"« Mon rayon est bien éclairé et climatisé l'été. »", r:"externe", e:"Le cadre de travail est un facteur externe."},
+ {t:"« Chaque semaine, une lettre interne nous informe des résultats du magasin. »", r:"externe", e:"La communication interne est un facteur externe."},
+ {t:"« Mes collègues sont sympas et l'ambiance est détendue. »", r:"externe", e:"Le climat de travail dépend de l'environnement : facteur externe."},
+ {t:"« Ma mission est claire et ma fiche de poste correspond à ce que je fais vraiment. »", r:"externe", e:"Le contenu du travail est un facteur externe."}
+);
+NOTIONS.push(
+ {t:"Le magasin accorde du temps de travail à des initiatives de salariés au service de la société.", r:1, e:"Une démarche volontaire envers la société et les parties prenantes : la RSE."},
+ {t:"L'enseigne affiche son taux de stabilité et son NPS collaborateur dans son rapport annuel.", r:2, e:"Ce sont des indicateurs sociaux qui mesurent la performance sociale."},
+ {t:"Le service RH met à jour l'accord d'entreprise sur les horaires et la prévention des risques.", r:0, e:"Horaires, santé et sécurité : des dimensions de la QVCT."},
+ {t:"Une jeune diplômée postule parce que le magasin figure dans un palmarès des bons employeurs.", r:3, e:"L'image d'employeur attire les candidats : marque employeur."},
+ {t:"Un caissier arrive plus tôt, car il se sent reconnu et veut montrer ce dont il est capable.", r:4, e:"Reconnaissance (externe) et envie de réussir (interne) : motivation."},
+ {t:"Le groupe fixe quatre priorités de santé et de bien-être : TMS, RPS, bien-être et événements de vie.", r:0, e:"Ensemble d'actions sur les conditions de travail : QVCT."},
+ {t:"L'entreprise s'engage volontairement à respecter l'environnement et à bien traiter ses fournisseurs et ses salariés.", r:1, e:"La RSE prend en compte les effets de l'activité sur toutes les parties prenantes."},
+ {t:"Le nombre de jours de travail perdus est suivi chaque année par la direction.", r:2, e:"C'est un indicateur social de la performance sociale."},
+ {t:"La direction soigne ses offres d'emploi et sa présence sur les sites d'avis d'employés.", r:3, e:"Soigner son image auprès des salariés et candidats : marque employeur."},
+ {t:"Un vendeur se forme le soir par goût personnel, et son manager l'encourage.", r:4, e:"Facteur interne (goût) et externe (manager) : motivation."},
+ {t:"La direction aménage les caisses (sièges, rotations) pour réduire la fatigue sans baisser la productivité.", r:0, e:"Concilier conditions de travail et performance : QVCT."},
+ {t:"L'entreprise cherche à satisfaire les attentes de ses salariés et le mesure par le taux d'accidents et la stabilité.", r:2, e:"C'est la définition de la performance sociale."},
+ {t:"Une entreprise de distribution limite ses emballages et soutient des associations locales.", r:1, e:"Action volontaire envers la société : RSE."},
+ {t:"L'entreprise valorise sa première place des enseignes de distribution dans un classement des entreprises où il fait bon travailler.", r:3, e:"Un classement favorable renforce la marque employeur."},
+ {t:"Une salariée s'implique car elle est fière de ses résultats et correctement payée.", r:4, e:"Facteur interne (fierté) et externe (rémunération) : motivation."},
+ {t:"Télétravail, plannings souples et formation des managers sont réunis dans un même plan d'actions.", r:0, e:"Un ensemble d'actions sur l'organisation et les conditions de travail : QVCT."}
+);
+VFS.push(
+ {t:"Un salarié motivé travaille forcément mieux dans toutes les situations.", r:"Ça dépend", e:"La motivation aide, mais les moyens, l'organisation et les compétences comptent aussi."},
+ {t:"Les facteurs de motivation externes sont les mêmes pour tous les salariés.", r:"Faux", e:"Chacun est sensible à des facteurs différents : salaire, horaires, manager, etc."},
+ {t:"La QVCT vise uniquement le bien-être des salariés, sans lien avec la performance.", r:"Faux", e:"Elle concilie amélioration des conditions de travail et performance globale."},
+ {t:"Les indicateurs sociaux permettent de suivre l'évolution de la performance sociale dans le temps.", r:"Vrai", e:"En comparant les années, on voit si la situation s'améliore ou se dégrade."},
+ {t:"Un taux de fréquence des accidents qui baisse est un signe d'amélioration de la sécurité.", r:"Vrai", e:"Moins d'accidents pour le même temps travaillé : la sécurité progresse."},
+ {t:"La RSE interdit à une entreprise de chercher à réaliser du profit.", r:"Faux", e:"La RSE va au-delà de la seule recherche du profit, mais elle ne l'exclut pas."},
+ {t:"Une prime peut motiver, mais son effet est parfois de courte durée.", r:"Vrai", e:"La rémunération est un facteur externe dont l'effet motivant peut s'estomper."},
+ {t:"La marque employeur est une technique de marketing tournée vers les salariés et les candidats.", r:"Vrai", e:"Elle vise à attirer et à fidéliser."},
+ {t:"Une baisse de l'absentéisme prouve que tous les salariés sont heureux.", r:"Faux", e:"Un indicateur ne dit pas tout : il faut croiser plusieurs sources."},
+ {t:"Mieux vivre au travail coûte toujours de l'argent à court terme.", r:"Ça dépend", e:"Une prime ou du matériel coûtent cher, mais des plannings concertés ou des entretiens individuels coûtent peu."},
+ {t:"Un salarié peut rester motivé par des facteurs internes même si ses conditions de travail sont moyennes.", r:"Vrai", e:"La fierté ou l'envie de progresser peuvent compenser en partie, mais pas indéfiniment."},
+ {t:"Les risques psychosociaux n'existent que dans les bureaux.", r:"Faux", e:"Ils concernent tous les métiers, y compris les salariés en magasin."},
+ {t:"La performance sociale d'une entreprise ne se mesure pas.", r:"Faux", e:"Elle se mesure avec des indicateurs sociaux."},
+ {t:"L'avis négatif d'un seul salarié suffit à conclure que la QVCT est mauvaise dans toute l'entreprise.", r:"Faux", e:"Un avis isolé illustre une perception, mais ne se généralise pas sans autres données."},
+ {t:"Associer les salariés aux décisions peut renforcer leur motivation.", r:"Vrai", e:"Autonomie et confiance sont des leviers de motivation."},
+ {t:"Une forte promotion interne montre que l'entreprise valorise ses salariés, mais ne suffit pas à elle seule.", r:"Vrai", e:"C'est un signe d'implication, à croiser avec d'autres indicateurs."}
+);
+INDICATEURS.push(
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Taux de fréquence des accidents",6,9,""],["Absentéisme maladie",4,5," %"],["Heures de formation par salarié",30,24," h"]],
+   q1:{q:"Quelle est l'évolution du taux de fréquence des accidents ?", c:[{t:"+ 50 %",ok:true},{t:"+ 3 %",ok:false},{t:"+ 33 %",ok:false},{t:"+ 150 %",ok:false}],
+       e:"(9 − 6) / 6 = + 50 %. Les accidents augmentent de moitié."},
+   q3:{q:"Quelle est l'évolution de l'absentéisme maladie ?", c:[{t:"+ 25 %",ok:true},{t:"+ 1 %",ok:false},{t:"+ 20 %",ok:false},{t:"+ 125 %",ok:false}],
+       e:"(5 − 4) / 4 = + 25 %. Un point de pourcentage de plus représente ici + 25 %."},
+   q2:{q:"Quel est le bon commentaire de ces résultats ?", c:[{t:"La performance sociale se dégrade sur les trois indicateurs",ok:true},
+          {t:"La performance sociale s'améliore sur tous les indicateurs",ok:false},{t:"Résultat mixte : deux indicateurs progressent et un seul recule",ok:false}],
+       e:"Plus d'accidents, plus d'absentéisme et moins de formation : les trois indicateurs vont dans le mauvais sens."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Départs de salariés (turnover)",20,15," %"],["NPS collaborateur (points)",40,52,""],["Promotion interne",30,36," %"]],
+   q1:{q:"Quelle est l'évolution du taux de départs (turnover) ?", c:[{t:"− 25 %",ok:true},{t:"− 5 %",ok:false},{t:"− 33 %",ok:false},{t:"+ 25 %",ok:false}],
+       e:"(15 − 20) / 20 = − 25 %. Une baisse de 5 points correspond à − 25 % par rapport au départ."},
+   q3:{q:"Quelle est l'évolution du NPS collaborateur ?", c:[{t:"+ 30 %",ok:true},{t:"+ 12 %",ok:false},{t:"+ 23 %",ok:false},{t:"+ 130 %",ok:false}],
+       e:"(52 − 40) / 40 = + 30 %. On divise par la valeur de départ."},
+   q2:{q:"Les départs baissent et le NPS monte. Quelle conclusion est la plus prudente ?", c:[{t:"Les salariés semblent plus impliqués, mais il faut d'autres indicateurs (accidents, absentéisme) pour juger toute la performance sociale",ok:true},
+          {t:"Tous les salariés sont désormais satisfaits",ok:false},{t:"Les ventes vont forcément exploser",ok:false}],
+       e:"Ces deux indicateurs vont dans le bon sens, mais ils ne couvrent qu'une partie de la performance sociale."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Jours de travail perdus",1500,1200,""],["Taux de fréquence des accidents",11,11,""],["Heures de formation par salarié",25,30," h"]],
+   q1:{q:"Quelle est l'évolution du nombre de jours de travail perdus ?", c:[{t:"− 20 %",ok:true},{t:"− 300 %",ok:false},{t:"− 25 %",ok:false},{t:"+ 20 %",ok:false}],
+       e:"(1 200 − 1 500) / 1 500 = − 20 %. Les 300 jours de moins sont une variation en valeur."},
+   q3:{q:"Quelle est l'évolution des heures de formation par salarié ?", c:[{t:"+ 20 %",ok:true},{t:"+ 5 %",ok:false},{t:"+ 17 %",ok:false},{t:"+ 25 %",ok:false}],
+       e:"(30 − 25) / 25 = + 20 %. Cinq heures de plus ne veut pas dire + 5 %."},
+   q2:{q:"Les accidents sont stables, les jours perdus baissent et la formation augmente. Comment commenter ?", c:[{t:"Résultat plutôt positif, avec un point de vigilance : les accidents ne baissent pas",ok:true},
+          {t:"La performance sociale se dégrade globalement",ok:false},{t:"Des accidents stables prouvent que la prévention est inutile",ok:false}],
+       e:"Deux indicateurs progressent et un est stable : le bilan est plutôt bon, mais la sécurité reste à améliorer."} },
+ { titre:"Magasin fictif « Bricolo Plus » (données inventées)",
+   lignes:[["Absentéisme maladie",6,4.5," %"],["Taux de stabilité des salariés",80,88," %"],["NPS collaborateur (points)",30,27,""]],
+   q1:{q:"Quelle est l'évolution de l'absentéisme maladie ?", c:[{t:"− 25 %",ok:true},{t:"− 1,5 %",ok:false},{t:"− 33 %",ok:false},{t:"+ 25 %",ok:false}],
+       e:"(4,5 − 6) / 6 = − 25 %. Une baisse de 1,5 point correspond à − 25 % par rapport au départ."},
+   q3:{q:"Quelle est l'évolution du taux de stabilité des salariés ?", c:[{t:"+ 10 %",ok:true},{t:"+ 8 %",ok:false},{t:"+ 9 %",ok:false},{t:"+ 80 %",ok:false}],
+       e:"(88 − 80) / 80 = + 10 %. Huit points de plus représentent + 10 % de la valeur de départ."},
+   q2:{q:"L'absentéisme baisse, la stabilité monte, mais le NPS recule. Peut-on conclure que la motivation progresse ?", c:[{t:"Pas de conclusion nette : les signaux sont contradictoires, il faut les croiser avec d'autres informations (enquêtes, témoignages)",ok:true},
+          {t:"Oui, deux indicateurs sur trois suffisent à le prouver",ok:false},{t:"Non, la motivation recule forcément",ok:false}],
+       e:"Les indicateurs ne vont pas tous dans le même sens : il faut rester prudent."} }
+);
+
+/* ============ ÉTAT ============ */
+let G, mois, bonnes, repondues, pseudo, listeIE, listeNO, listeVF, listeIN, nbMois;
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const melange = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
+const clamp = v => Math.max(0, Math.min(100, v));
+const fmt = n => typeof n==="number" ? n.toLocaleString("fr-FR") : n;
+
+function indiceGlobal(){
+  const moy4 = (G.sante+G.motiv+G.marque+G.ventes)/4;
+  const taux = repondues ? (bonnes/repondues)*100 : 50;
+  return Math.round(0.7*moy4 + 0.15*G.budget + 0.15*taux);
+}
+function jaugesHTML(){
+  const ig = indiceGlobal();
+  return '<div class="jauges"><div class="jauge" style="grid-column:1/-1">🏆 <b>Indice global : '+ig+' / 100</b> <span class="petit">(jauges + réponses justes : '+bonnes+'/'+repondues+')</span><div class="barre '+(ig<40?'bas':'')+'"><i style="width:'+ig+'%"></i></div></div>' + Object.keys(NOMS).map(k=>{
+    const v=G[k]; return `<div class="jauge">${NOMS[k]} <b>${v}</b><div class="barre ${v<30?'bas':''}"><i style="width:${v}%"></i></div></div>`;
+  }).join('') + '</div>';
+}
+
+/* ============ ÉCRANS ============ */
+function accueil(){
+  app.innerHTML = `
+    <h1>DRH pour un <span class="surligne">jour</span></h1>
+    <div class="carte">
+      <p>Tu es le ou la responsable des ressources humaines d'un magasin de bricolage. Pendant <b>12 mois</b>, tu prends des décisions
+      et tu surveilles <b>5 jauges</b> : santé, motivation, marque employeur, ventes et budget.</p>
+      <p>Après chaque décision, un <b>défi</b> te teste : indicateurs sociaux à comparer, facteurs de motivation, notions du cours, affirmations à nuancer. Tes réponses font évoluer tes jauges !</p>
+      <p><b>Objectif :</b> montrer que le mieux vivre au travail est compatible avec la performance… ou pas !</p>
+    </div>
+    <div class="carte">
+      <label for="nom"><b>Ton prénom + l'initiale de ton nom</b> (jamais le nom complet)</label>
+      <input id="nom" maxlength="24" placeholder="Exemple : Léa D." autocomplete="off">
+      <p class="petit" id="err" style="color:var(--ko)"></p>
+      <button class="principal" id="go12">Commencer (12 mois, environ 30 min)</button>
+    </div>`;
+  const lancer = n => {
+    const v = $('#nom').value.trim();
+    if(v.length<2){ $('#err').textContent="Écris ton prénom et l'initiale de ton nom."; return; }
+    if(v.split(/\s+/).length>2 || v.length>20){ $('#err').textContent="Prénom + une initiale seulement, par exemple « Léa D. »."; return; }
+    pseudo=v; demarrer(n);
+  };
+  $('#go12').onclick = () => lancer(12);
+}
+
+function demarrer(n){
+  nbMois = n;
+  G={sante:50,motiv:50,marque:50,ventes:50,budget:100};
+  mois=0; bonnes=0; repondues=0;
+  listeIE = melange(INTERNE_EXTERNE).slice(0,9);
+  listeNO = melange(NOTIONS).slice(0,9);
+  listeVF = melange(VFS).slice(0,9);
+  listeIN = melange(INDICATEURS).slice(0,3);
+  decision();
+}
+
+function decision(){
+  const m = MOIS[mois];
+  const opts = melange(m.options);
+  app.innerHTML = jaugesHTML() + `
+    <p class="mois">Mois ${mois+1} / ${nbMois}</p>
+    <h2>${m.titre}</h2>
+    <div class="carte">${m.contexte}</div>
+    <div id="opts">${opts.map((o,i)=>{
+      const trop = G.budget + o.e.budget < 0;
+      return `<button data-i="${i}" ${trop?'disabled':''}>${o.t}${trop?'<br><span class="petit">Budget insuffisant</span>':''}</button>`;
+    }).join('')}</div>`;
+  document.querySelectorAll('#opts button').forEach(b=> b.onclick = ()=> choisir(opts[+b.dataset.i]));
+}
+
+function choisir(o){
+  Object.keys(o.e).forEach(k=> G[k]=clamp(G[k]+o.e[k]));
+  const puces = Object.keys(o.e).filter(k=>o.e[k]!==0).map(k=>`<span class="${o.e[k]>0?'plus':'moins'}">${NOMS[k]} ${o.e[k]>0?'+':''}${o.e[k]}</span>`).join('');
+  app.innerHTML = jaugesHTML() + `
+    <p class="mois">Mois ${mois+1} / ${nbMois}</p>
+    <h2>Conséquences de ta décision</h2>
+    <div class="carte"><p><b>Ton choix :</b> ${o.t}</p><div class="puces">${puces}</div></div>
+    <div class="expl">${o.note}</div>
+    <button class="principal" id="suite">Passer au défi</button>`;
+  $('#suite').onclick = defi;
+}
+
+/* Défis : 4 types qui tournent (interne/externe, indicateurs, notions, vrai/faux) */
+function defi(){
+  const type = mois % 4, bloc = Math.floor(mois/4);
+  if(type===0) questionIE(listeIE.slice(bloc*3, bloc*3+3), 0);
+  else if(type===1) questionIndic(listeIN[bloc], 0);
+  else if(type===2) questionNotion(listeNO.slice(bloc*3, bloc*3+3), 0);
+  else questionVF(listeVF.slice(bloc*3, bloc*3+3), 0);
+}
+
+function entete(titre){ return jaugesHTML() + `<p class="mois">Mois ${mois+1} / ${nbMois} — Défi</p><h2>${titre}</h2>`; }
+
+function qcm(zoneHTML, choix, expl, apres, effet){
+  // choix : [{t, ok}] ; zoneHTML : affichage de la question
+  const cs = melange(choix);
+  app.insertAdjacentHTML('beforeend', zoneHTML + `<div id="q">${cs.map((c,i)=>`<button data-i="${i}">${c.t}</button>`).join('')}</div><div id="res"></div>`);
+  document.querySelectorAll('#q button').forEach(b=> b.onclick = ()=>{
+    const c = cs[+b.dataset.i];
+    document.querySelectorAll('#q button').forEach((x,i)=>{ x.disabled=true; if(cs[i].ok) x.classList.add('ok'); });
+    if(!c.ok) b.classList.add('ko');
+    repondues++;
+    if(c.ok) bonnes++;
+    const sg = c.ok ? 1 : -1; let puces = '';
+    Object.keys(effet).forEach(k=>{ const d = effet[k]*sg; G[k]=clamp(G[k]+d); puces += `<span class="${d>0?'plus':'moins'}">${NOMS[k]} ${d>0?'+':''}${d}</span>`; });
+    document.querySelector('.jauges').outerHTML = jaugesHTML();
+    $('#res').innerHTML = `<div class="expl"><b>${c.ok?'✅ Bien joué !':'❌ Pas tout à fait.'}</b> <span class="puces">${puces}</span><br>${expl}</div>
+      <button class="principal" id="ok">Continuer</button>`;
+    $('#ok').onclick = ()=> apres(c.ok);
+  });
+}
+
+function questionIE(items, i){
+  if(i>=items.length){ finMois(); return; }
+  const it = items[i];
+  app.innerHTML = entete("Interne ou externe ?");
+  qcm(`<div class="carte"><p class="petit">Question ${i+1} / ${items.length}</p>
+        <p>Un salarié déclare : <b>${it.t}</b></p><p>Ce facteur de motivation est…</p></div>`,
+      [{t:"Un facteur interne à l'individu",ok:it.r==="interne"},{t:"Un facteur externe à l'individu",ok:it.r==="externe"}],
+      it.e, ()=> questionIE(items, i+1), {motiv:4});
+}
+
+function tableauHTML(sc){
+  return `<div class="carte"><p><b>${sc.titre}</b></p><table>
+    <tr><th>Indicateur</th><th>Avant</th><th>Après</th></tr>
+    ${sc.lignes.map(l=>`<tr><td>${l[0]}</td><td>${fmt(l[1])}${l[1]===""?'—':l[3]}</td><td>${fmt(l[2])}${typeof l[2]==="number"?l[3]:''}</td></tr>`).join('')}
+    </table></div>`;
+}
+
+function questionIndic(sc, i){
+  const qs = [sc.q1, sc.q3, sc.q2];
+  if(i>=qs.length){ finMois(); return; }
+  app.innerHTML = entete("Étude d'indicateurs sociaux") + tableauHTML(sc);
+  const q = qs[i];
+  qcm(`<div class="carte"><p class="petit">Question ${i+1} / ${qs.length}</p><p><b>${q.q}</b></p></div>`, q.c, q.e,
+      ()=> questionIndic(sc, i+1), {budget:4, marque:2});
+}
+
+function questionNotion(items, i){
+  if(i>=items.length){ finMois(); return; }
+  const it = items[i];
+  app.innerHTML = entete("Quelle notion du cours ?");
+  qcm(`<div class="carte"><p class="petit">Question ${i+1} / ${items.length}</p>
+        <p>Dans le magasin : <b>${it.t}</b></p><p>De quelle notion s'agit-il ?</p></div>`,
+      NOTIONS_CHOIX.map((n,k)=>({t:n, ok:k===it.r})), it.e, ()=> questionNotion(items, i+1), {marque:3, motiv:2});
+}
+
+function questionVF(items, i){
+  if(i>=items.length){ finMois(); return; }
+  const it = items[i];
+  app.innerHTML = entete("Vrai, faux ou ça dépend ?");
+  qcm(`<div class="carte"><p class="petit">Question ${i+1} / ${items.length}</p><p><b>${it.t}</b></p></div>`,
+      ["Vrai","Faux","Ça dépend"].map(n=>({t:n, ok:n===it.r})), it.e, ()=> questionVF(items, i+1), {budget:3, ventes:2});
+}
+
+function finMois(){
+  mois++;
+  if(mois>=nbMois){ fin(); return; }
+  if(MOIS[mois].budgetPlus) G.budget = clamp(G.budget + MOIS[mois].budgetPlus);
+  decision();
+}
+
+/* ============ FIN ============ */
+function fin(){
+  const sum4 = G.sante+G.motiv+G.marque+G.ventes;
+  const equilibre = Math.min(G.sante,G.motiv,G.marque,G.ventes) >= 55;
+  const ig = indiceGlobal();
+  const taux = repondues ? Math.round(bonnes/repondues*100) : 0;
+  const score = ig*6 + Math.round(taux*1.5) + (equilibre?50:0);
+  let titre, texte;
+  if(equilibre){
+    titre="Compatible ! Mieux vivre et performance avancent ensemble";
+    texte="Tes salariés vont bien, ils sont motivés, l'image de l'entreprise est bonne et les ventes suivent. Les actions de QVCT ont un coût, mais elles servent la performance à moyen terme.";
+  } else if(G.ventes>=65 && (G.sante<45 || G.motiv<45)){
+    titre="Performance à court terme, mais fragile";
+    texte="Les ventes sont bonnes, mais au prix de la santé ou de la motivation. Sur la durée : absentéisme, turnover et mauvaise image employeur menacent la performance.";
+  } else if(G.ventes<45 && G.sante>=55 && G.motiv>=55){
+    titre="Du mieux vivre, mais pas assez de performance";
+    texte="Tes équipes vont bien, mais l'entreprise doit aussi atteindre ses objectifs économiques. La QVCT doit concilier les deux : c'est sa définition !";
+  } else {
+    titre="Résultat contrasté";
+    texte="Certaines jauges sont bonnes, d'autres moins : c'est le signe que la compatibilité entre mieux vivre et performance n'est pas automatique. Elle demande un suivi constant.";
+  }
+  app.innerHTML = jaugesHTML() + `
+    <h1>Bilan de l'année</h1>
+    <div class="carte"><div class="score">${score} points</div>
+      <p class="petit">Indice global (${ig}/100) × 6 + réussite aux défis (${bonnes}/${repondues}, soit ${taux} %) × 1,5${equilibre?' + bonus équilibre (50)':''}</p></div>
+    <h2>${titre}</h2>
+    <div class="expl">${texte}</div>
+    <p id="envoi" class="petit"></p>
+    <button class="principal" id="rejouer">Rejouer</button>`;
+  $('#rejouer').onclick = () => demarrer(nbMois);
+  envoyerScore(pseudo, score, {mois:nbMois, bonnes, repondues, jauges:{...G}});
+}
+
+/* Enregistrement du score : sera branché sur le classement du site lors de l'intégration. */
+function envoyerScore(nom, score, details){
+  const el = $('#envoi');
+  if(!(window.MesJeux && MesJeux.ready())){ el.textContent = "Le classement n'est pas disponible pour l'instant."; return; }
+  try{ const g = Access.game("drh-pour-un-jour"), sec = g && Access.section(g.section); details.cls = (sec && sec.classes && sec.classes[0]) || ""; }catch(e){}
+  el.textContent = "Enregistrement du score…";
+  MesJeux.save("drh-pour-un-jour", nom, score, details).then(r=>{
+    if(!r.ok){ el.textContent = "Score gardé sur cet appareil : il sera envoyé dès que la connexion revient."; return; }
+    return MesJeux.list("drh-pour-un-jour", 1000).then(rows=>{
+      const meilleurs = MesJeux.bestPerPlayer(rows).sort((a,b)=>b.score-a.score);
+      const place = meilleurs.filter(x=>x.score>score).length + 1;
+      el.innerHTML = "Score enregistré au classement. Tu es <b>"+place+"<sup>e</sup></b> sur "+meilleurs.length+" joueur"+(meilleurs.length>1?"s":"")+
+        ' · <a href="../classement.html">Voir le classement</a>';
+    }).catch(()=>{ el.textContent = "Score enregistré au classement."; });
+  });
+}
+
+accueil();
+</script>
+</body>
+</html>
