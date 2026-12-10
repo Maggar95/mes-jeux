@@ -31,10 +31,11 @@ Le Greffier (rubrique Première) est protégé par un code de jeu. La banque est
 
 ## Escape game LogiFun (Terminale, RHC)
 
-Jeu sur le chapitre « Les obligations en matière de santé et de sécurité au travail » (version en ligne de la fiche papier). Fichier : `jeux/escape-logifun.html` ; pas de code d'accès. Prénom + initiale, puis 5 salles : chaque salle donne un chiffre du code (3-2-4-5-4) que l'élève saisit pour voir s'il est bon.
+L'escape game se joue sur la fiche papier. La page `jeux/escape-logifun.html` (sans code d'accès) sert seulement à ouvrir le cadenas : prénom + initiale, puis code à 5 chiffres. Un mauvais code affiche « Ce n'est pas le bon code », sans indice.
 
-- **Score sur 100** : 18 points par salle au 1er essai, 12 au 2e, 7 au 3e, 3 ensuite (5 salles = 90) + 10 points pour la porte de sortie (2 arguments à cocher, 1 mesure). Détails stockés : nombre d'essais, points des salles, points de la porte, classe.
-- Les bonnes réponses sont dans le script de la page (barrière douce, comme pour les autres jeux). Pour modifier un chiffre ou une situation : tableaux `BONNES`, `SITUATIONS` et `COUTS` au début du script.
+- Chaque partie réussie ajoute une ligne au classement (1 point), avec le nombre d'essais et la classe dans les détails.
+- Le code du cadenas n'est pas écrit en clair : la page garde son empreinte (`EMPREINTE`).
+- Identifiant dans la table `scores` : `logifun-cadenas` (l'ancienne version à 5 salles utilisait `escape-logifun`).
 
 ## Page « Les codes » (Perso)
 

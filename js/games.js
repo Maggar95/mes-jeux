@@ -75,18 +75,18 @@ window.MESJEUX_GAMES = [
     }
   },
   {
-    id: "escape-logifun",
+    id: "logifun-cadenas",
     section: "terminale",
     sub: "rhc",
     title: "Escape game LogiFun",
     file: "jeux/escape-logifun.html",
-    blurb: "Tu es inspecteur du travail enfermé dans un entrepôt. Résous 5 salles (accidents du travail, document unique, taux de fréquence, indemnités, coûts cachés), entre chaque chiffre du code et convaincs le directeur pour sortir.",
-    scoreLabel: "Score",
-    unit: " pts",
+    blurb: "L'escape game se joue sur la fiche papier. Une fois les 5 chiffres trouvés, ouvre ton cadenas ici pour entrer au classement.",
+    scoreLabel: "Point",
+    unit: " pt",
     bg: "#1d2230", fg: "#ffc629",
     detail: function (r) {
       var d = r.details || {};
-      return d.essais == null ? "" : d.essais + " essais" + (d.cls ? " · " + d.cls : "");
+      return d.essais == null ? "" : d.essais + (d.essais > 1 ? " essais" : " essai") + (d.cls ? " · " + d.cls : "");
     }
   },
   {
