@@ -75,7 +75,7 @@ window.MESJEUX_GAMES = [
     }
   },
   {
-    id: "logifun-cadenas",
+    id: "logifun-cadenas-2",
     section: "terminale",
     sub: "rhc",
     title: "Escape game LogiFun",

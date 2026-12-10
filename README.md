@@ -36,7 +36,7 @@ L'escape game se joue sur la fiche papier. La page `jeux/escape-logifun.html` (s
 - Chaque partie réussie ajoute une ligne au classement (1 point), avec le nombre d'essais et la classe dans les détails.
 - Récompense : cadenas animé, confettis et diplôme au nom de l'élève, avec son ordre d'arrivée.
 - Le code du cadenas n'est pas écrit en clair : la page garde son empreinte (`EMPREINTE`).
-- Identifiant dans la table `scores` : `logifun-cadenas` (l'ancienne version à 5 salles utilisait `escape-logifun`).
+- Identifiant dans la table `scores` : `logifun-cadenas-2` (l'ancienne version à 5 salles utilisait `escape-logifun`).
 
 ## Page « Les codes » (Perso)
 
