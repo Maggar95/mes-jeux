@@ -29,6 +29,13 @@ Chaque jeu affiche son QR code dans son menu déroulant de l'accueil. Il est cal
 
 Le Greffier (rubrique Première) est protégé par un code de jeu. La banque est dans `jeux/greffier.html` : 2 dossiers de tri, 6 usagers de guichet, 13 affirmations vrai ou faux ; chaque partie en tire au hasard (1 dossier, 1 usager, 8 affirmations dont au moins 3 fausses).
 
+## Escape game LogiFun (Terminale, RHC)
+
+Jeu sur le chapitre « Les obligations en matière de santé et de sécurité au travail » (version en ligne de la fiche papier). Fichier : `jeux/escape-logifun.html` ; pas de code d'accès. Prénom + initiale, puis 5 salles : chaque salle donne un chiffre du code (3-2-4-5-4) que l'élève saisit pour voir s'il est bon.
+
+- **Score sur 100** : 18 points par salle au 1er essai, 12 au 2e, 7 au 3e, 3 ensuite (5 salles = 90) + 10 points pour la porte de sortie (2 arguments à cocher, 1 mesure). Détails stockés : nombre d'essais, points des salles, points de la porte, classe.
+- Les bonnes réponses sont dans le script de la page (barrière douce, comme pour les autres jeux). Pour modifier un chiffre ou une situation : tableaux `BONNES`, `SITUATIONS` et `COUTS` au début du script.
+
 ## Page « Les codes » (Perso)
 
 Dans la rubrique Perso, un menu déroulant « Les codes » est fermé par un code à 6 chiffres. Il affiche les codes des jeux et celui de la rubrique Perso.

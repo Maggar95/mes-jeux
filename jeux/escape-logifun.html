@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape game LogiFun</title>
+<style>
+:root{ --fond:#1d2230; --carte:#283044; --bord:#46506b; --texte:#eef1f8; --doux:#aab3cc; --accent:#ffc629; --ok:#6fd48a; --ko:#ff8a80; }
+*{box-sizing:border-box}
+body{margin:0; background:var(--fond); color:var(--texte); font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh}
+#app{max-width:760px; margin:0 auto; padding:16px 16px 48px}
+h1{font-size:1.8rem; margin:.2em 0; color:var(--accent)} h2{font-size:1.3rem; margin:.3em 0 .5em; color:var(--accent)} h3{font-size:1.05rem; margin:.8em 0 .3em}
+.carte{background:var(--carte); border:2px solid var(--bord); border-radius:12px; padding:14px 16px; margin:12px 0}
+.indice{border-left:5px solid var(--accent); background:#00000026; padding:10px 14px; margin:12px 0; border-radius:0 8px 8px 0}
+.indice b.t{display:block; color:var(--accent); font-size:.8rem; letter-spacing:.08em; text-transform:uppercase}
+button{font:inherit; font-weight:600; cursor:pointer; border:0; border-radius:8px; padding:11px 20px; background:var(--accent); color:#1d2230}
+button:hover:not(:disabled){filter:brightness(1.08)} button:disabled{opacity:.45; cursor:not-allowed}
+button.sec{background:transparent; color:var(--texte); border:2px solid var(--bord)}
+input[type=text],input[type=number],select{font:inherit; padding:9px 10px; border-radius:8px; border:2px solid var(--bord); background:#151a26; color:var(--texte); max-width:100%}
+input.nom{width:100%}
+select{width:100%}
+.cadenas{display:flex; gap:8px; margin:10px 0}
+.case{width:48px; height:60px; display:grid; place-items:center; font-size:1.9rem; font-weight:800; border:2px solid var(--bord); border-radius:8px; background:#151a26; color:var(--accent)}
+.case.ouvert{border-color:var(--ok)}
+.salles{display:flex; gap:6px; margin:6px 0 12px; flex-wrap:wrap}
+.salles span{padding:3px 10px; border-radius:14px; border:2px solid var(--bord); font-size:.85rem; color:var(--doux)}
+.salles span.fait{border-color:var(--ok); color:var(--ok)} .salles span.cours{border-color:var(--accent); color:var(--accent)}
+table{border-collapse:collapse; width:100%; margin:6px 0}
+td{border:1px solid var(--bord); padding:8px; vertical-align:middle}
+td.sit{width:58%}
+.msg{min-height:1.5em; margin:8px 0; font-weight:600}
+.ok{color:var(--ok)} .ko{color:var(--ko)}
+.formule{font-family:ui-monospace,Menlo,monospace; background:#00000033; padding:6px 10px; border-radius:6px; display:inline-block; margin:4px 0}
+label.choix{display:block; padding:8px 10px; margin:6px 0; border:2px solid var(--bord); border-radius:8px; cursor:pointer}
+label.choix input{margin-right:8px}
+.petit{font-size:.88rem; color:var(--doux)}
+.score{font-size:2.6rem; font-weight:800; color:var(--accent)}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="../js/config.js"></script>
+<script src="../js/games.js"></script>
+<script src="../js/scores.js"></script>
+<script>window.MESJEUX_GAME="escape-logifun";</script>
+<script src="../js/access.js"></script>
+<script>
+"use strict";
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $("#app");
+const PTS_SALLE = [18, 12, 7, 3];      /* selon le nombre d'essais */
+let pseudo = "", salle = 0, essais = [], tentatives = 0, digits = [];
+const NOMS_SALLES = ["Tri des dossiers", "Document unique", "Compteur d'accidents", "Caisse de la Sécu", "Coûts cachés"];
+
+/* ---------- Données ---------- */
+const QUALIFS = ["Accident du travail","Accident de trajet","Maladie professionnelle (TMS)","Risque psychosocial (violence externe)","Harcèlement moral"];
+const SITUATIONS = [
+  ["Un cariste est insulté et menacé par un client mécontent.", 3],
+  ["Une opératrice voit reconnue une tendinite du poignet après 12 ans de gestes répétitifs.", 2],
+  ["Un préparateur de commandes glisse sur une flaque d'huile et se casse le poignet.", 0],
+  ["Une salariée est humiliée publiquement par son chef, chaque semaine depuis six mois.", 4],
+  ["Un chauffeur a un accident de voiture en rentrant chez lui après son service.", 1],
+  ["Un manutentionnaire se coince la main dans un convoyeur.", 0]
+];
+const COUTS = [
+  ["Un intérimaire est embauché pour remplacer le salarié blessé.", 1],
+  ["Les soins médicaux sont remboursés.", 0],
+  ["Des commandes partent avec un jour de retard.", 1],
+  ["Les indemnités journalières sont versées.", 0],
+  ["Le manager passe une demi-journée à enquêter et à remplir des papiers.", 1],
+  ["Les collègues, surchargés, sont démotivés.", 1]
+];
+
+/* ---------- Écrans ---------- */
+function accueil(){
+  app.innerHTML = `
+    <h1>🔒 Escape game : sors de l'entrepôt !</h1>
+    <div class="carte">
+      <p>Tu es <b>inspecteur du travail</b> en mission chez <b>LogiFun</b>, une entreprise (fictive) de logistique. La porte vient de se refermer derrière toi !</p>
+      <p>Pour sortir, résous les <b>5 salles</b> : chacune te donne <b>un chiffre</b> du code du cadenas. Entre-le pour voir si c'est le bon. Moins tu fais d'essais, plus tu marques de points. Une dernière épreuve t'attend devant la porte.</p>
+      <p class="petit">Chapitre 6 : santé et sécurité au travail. Tu peux utiliser la calculatrice et ton cours.</p>
+    </div>
+    <div class="carte">
+      <label for="nom"><b>Ton prénom + l'initiale de ton nom</b> (jamais le nom complet)</label><br>
+      <input class="nom" id="nom" type="text" maxlength="24" placeholder="Exemple : Léa D." autocomplete="off">
+      <p class="msg ko" id="err"></p>
+      <button id="go">Entrer dans l'entrepôt</button>
+    </div>`;
+  $("#go").onclick = () => {
+    const v = $("#nom").value.replace(/\s+/g," ").trim();
+    if (v.length < 2){ $("#err").textContent = "Écris ton prénom et l'initiale de ton nom."; return; }
+    pseudo = v; salle = 0; essais = []; digits = []; tentatives = 0; afficheSalle();
+  };
+}
+
+function entete(){
+  const sal = NOMS_SALLES.map((n,i)=>`<span class="${i<salle?'fait':i===salle?'cours':''}">${i+1}. ${n}</span>`).join("");
+  const cases = [0,1,2,3,4].map(i=>`<div class="case ${digits[i]!=null?'ouvert':''}">${digits[i]!=null?digits[i]:"?"}</div>`).join("");
+  return `<div class="salles">${sal}</div><div class="cadenas" aria-label="Cadenas">${cases}</div>`;
+}
+
+function consigne(){
+  return [
+`<h2>Salle 1 : le tri des dossiers</h2>
+ <p>Qualifie chaque situation vécue cette semaine chez LogiFun.</p>
+ <table>${SITUATIONS.map((s,i)=>`<tr><td class="sit">${s[0]}</td><td><select data-i="${i}"><option value="">Choisis…</option>${QUALIFS.map((q,j)=>`<option value="${j}">${q}</option>`).join("")}</select></td></tr>`).join("")}</table>
+ <div class="row"><button class="sec" id="verif">Vérifier mes qualifications</button><span class="msg" id="verifmsg"></span></div>
+ <div class="indice"><b class="t">Question pour le code</b>Combien de ces six situations sont des <b>accidents du travail</b> (accident de trajet compris) ?</div>`,
+
+`<h2>Salle 2 : le document unique</h2>
+ <div class="indice"><b class="t">Indice : le DUERP de LogiFun</b>LogiFun emploie 120 salariés. Son document unique d'évaluation des risques professionnels (DUERP) a été mis à jour pour la dernière fois le <b>8 février 2023</b>. Nous sommes en <b>décembre 2025</b>.</div>
+ <div class="indice"><b class="t">Question pour le code</b>Le DUERP doit être mis à jour au moins une fois par an. Combien de mises à jour annuelles LogiFun a-t-elle <b>manquées</b> ?</div>
+ <h3>Question bonus (sans points)</h3>
+ <p>Un salarié se blesse un lundi à 10 h. L'employeur doit déclarer l'accident à la CPAM dans un délai de 48 heures. Quelle est la date limite ?</p>
+ <select id="bonus"><option value="">Choisis…</option><option value="a">Mardi à 10 h</option><option value="b">Mercredi à 10 h</option><option value="c">Vendredi à 10 h</option></select>
+ <p class="msg" id="bonusmsg"></p>`,
+
+`<h2>Salle 3 : le compteur d'accidents</h2>
+ <div class="indice"><b class="t">Indice : le bilan de LogiFun</b>Cette année, LogiFun a enregistré <b>8 accidents du travail avec arrêt</b>, pour <b>200 000 heures travaillées</b>.<br><span class="formule">Taux de fréquence = accidents avec arrêt × 1 000 000 ÷ heures travaillées</span></div>
+ <p>Calcule le taux de fréquence de LogiFun :</p>
+ <div class="row"><input type="number" id="calc" step="any" inputmode="decimal" style="width:140px"><button class="sec" id="calcok">Vérifier le calcul</button><span class="msg" id="calcmsg"></span></div>
+ <div class="indice"><b class="t">Question pour le code</b>Le chiffre des <b>dizaines</b> de ce taux de fréquence.</div>`,
+
+`<h2>Salle 4 : la caisse de la Sécurité sociale</h2>
+ <div class="indice"><b class="t">Indice : l'arrêt d'un salarié blessé</b>Un salarié de LogiFun, au salaire journalier de base de <b>90 €</b>, est arrêté <b>10 jours</b> après un accident du travail. La Sécurité sociale verse des indemnités journalières (IJ) égales à <b>60 %</b> du salaire journalier de base les 28 premiers jours.</div>
+ <p>Calcule le total des indemnités journalières (en €) :</p>
+ <div class="row"><input type="number" id="calc" step="any" inputmode="decimal" style="width:140px"><button class="sec" id="calcok">Vérifier le calcul</button><span class="msg" id="calcmsg"></span></div>
+ <div class="indice"><b class="t">Question pour le code</b>Le chiffre des <b>centaines</b> de ce total.</div>
+ <h3>Question bonus (sans points)</h3>
+ <p>LogiFun doit aussi proposer une complémentaire santé collective. Qui la finance, et pour quelle part minimale ?</p>
+ <select id="bonus"><option value="">Choisis…</option><option value="a">Le salarié seul</option><option value="b">L'employeur, au moins 50 %</option><option value="c">L'État, à 100 %</option></select>
+ <p class="msg" id="bonusmsg"></p>`,
+
+`<h2>Salle 5 : la chasse aux coûts cachés</h2>
+ <p>Pour l'accident de la salle 4, classe chaque élément : prestation de la Sécurité sociale ou coût caché pour LogiFun ?</p>
+ <table>${COUTS.map((s,i)=>`<tr><td class="sit">${s[0]}</td><td><select data-i="${i}"><option value="">Choisis…</option><option value="0">Prestation</option><option value="1">Coût caché</option></select></td></tr>`).join("")}</table>
+ <div class="row"><button class="sec" id="verif">Vérifier mes réponses</button><span class="msg" id="verifmsg"></span></div>
+ <div class="indice"><b class="t">Question pour le code</b>Combien d'éléments sont des <b>coûts cachés</b> ?</div>`
+  ][salle];
+}
+
+const BONNES = [3, 2, 4, 5, 4];   /* chiffres du code */
+
+function afficheSalle(){
+  tentatives = 0;
+  app.innerHTML = `<h1>🔒 LogiFun</h1>${entete()}<div class="carte">${consigne()}
+    <h3>Chiffre n° ${salle+1} du code</h3>
+    <div class="row"><input type="number" id="chiffre" min="0" max="9" inputmode="numeric" style="width:90px;font-size:1.4rem;text-align:center"><button id="val">Tester le code</button></div>
+    <p class="msg" id="msg"></p></div>`;
+  branche();
+}
+
+function branche(){
+  const v = $("#verif");
+  if (v) v.onclick = () => {
+    const sels = [...app.querySelectorAll("table select")];
+    if (sels.some(s=>s.value==="")){ $("#verifmsg").className="msg ko"; $("#verifmsg").textContent="Complète toutes les lignes."; return; }
+    const data = salle===0 ? SITUATIONS : COUTS;
+    let n = 0; sels.forEach((s,i)=>{ const bon = Number(s.value)===data[i][1]; if (bon) n++; s.style.borderColor = bon ? "var(--ok)" : "var(--ko)"; });
+    $("#verifmsg").className = "msg " + (n===data.length?"ok":"ko");
+    $("#verifmsg").textContent = n===data.length ? "Tout est juste !" : n+" bonne"+(n>1?"s":"")+" réponse"+(n>1?"s":"")+" sur "+data.length+" : corrige les lignes en rouge.";
+  };
+  const c = $("#calcok");
+  if (c) c.onclick = () => {
+    const x = Number($("#calc").value), att = salle===2 ? 40 : 540, m = $("#calcmsg");
+    if ($("#calc").value===""){ m.className="msg ko"; m.textContent="Écris ton résultat."; return; }
+    m.className = "msg " + (x===att?"ok":"ko");
+    m.textContent = x===att ? "Calcul juste !" : "Ce n'est pas le bon résultat, refais le calcul.";
+  };
+  const b = $("#bonus");
+  if (b) b.onchange = () => {
+    const bon = salle===1 ? "b" : "b", m = $("#bonusmsg");
+    const expl = salle===1 ? "Mercredi à 10 h : 48 heures après l'accident." : "L'employeur la finance au moins à 50 %.";
+    m.className = "msg " + (b.value===bon?"ok":"ko");
+    m.textContent = b.value===bon ? "Bravo ! " + expl : "Pas tout à fait. Réponse : " + expl;
+  };
+  $("#val").onclick = valide;
+  $("#chiffre").onkeydown = e => { if (e.key==="Enter") valide(); };
+}
+
+function valide(){
+  const el = $("#chiffre"), m = $("#msg");
+  if (el.value===""){ m.className="msg ko"; m.textContent="Entre un chiffre entre 0 et 9."; return; }
+  tentatives++;
+  if (Number(el.value)===BONNES[salle]){
+    const pts = PTS_SALLE[Math.min(tentatives-1, PTS_SALLE.length-1)];
+    essais.push({t:tentatives, p:pts}); digits.push(BONNES[salle]);
+    m.className="msg ok"; m.textContent = "🔓 Clac ! Le chiffre est bon : "+BONNES[salle]+" (+"+pts+" points)";
+    $("#val").disabled = true; el.disabled = true;
+    const suite = document.createElement("button");
+    suite.textContent = salle<4 ? "Salle suivante →" : "Vers la porte de sortie →";
+    suite.onclick = () => { salle++; salle<5 ? afficheSalle() : porte(); };
+    m.after(suite);
+  } else {
+    m.className="msg ko"; m.textContent = "❌ Ce n'est pas le bon chiffre (essai n° "+tentatives+"). Relis l'indice et recalcule.";
+  }
+}
+
+/* ---------- Porte de sortie ---------- */
+const ARGS = [
+  ["Moins d'accidents, c'est moins de coûts cachés (remplacements, retards, enquêtes).", true],
+  ["Moins d'accidents du travail, c'est aussi des cotisations AT-MP moins élevées.", true],
+  ["Un accident rapporte de l'argent à l'entreprise grâce aux indemnités journalières.", false],
+  ["Prévenir les accidents dispense de mettre à jour le document unique.", false]
+];
+const MESURES = [
+  ["Mettre à jour le DUERP chaque année et former les équipes aux risques.", true],
+  ["Supprimer les arrêts de travail en demandant aux salariés de venir malgré tout.", false],
+  ["Faire signer une décharge aux salariés pour dégager l'entreprise de sa responsabilité.", false]
+];
+function porte(){
+  salle = 5;
+  app.innerHTML = `<h1>🚪 La porte de sortie</h1>${entete()}
+   <div class="carte"><p>Le cadenas affiche <b>${digits.join("-")}</b> : la porte s'ouvre, mais le directeur de LogiFun te barre la route. Pour qu'il prenne ses engagements, convaincs-le.</p>
+   <h3>Pourquoi prévenir les accidents est-il un atout pour LogiFun ? (coche 2 arguments)</h3>
+   ${ARGS.map((a,i)=>`<label class="choix"><input type="checkbox" name="arg" value="${i}">${a[0]}</label>`).join("")}
+   <h3>Quelle mesure concrète lui proposes-tu ?</h3>
+   ${MESURES.map((a,i)=>`<label class="choix"><input type="radio" name="mes" value="${i}">${a[0]}</label>`).join("")}
+   <p class="msg ko" id="msg"></p><button id="fin">Convaincre le directeur</button></div>`;
+  $("#fin").onclick = () => {
+    const args = [...app.querySelectorAll('input[name=arg]:checked')].map(x=>Number(x.value));
+    const mes = app.querySelector('input[name=mes]:checked');
+    if (args.length!==2 || !mes){ $("#msg").textContent="Coche exactement 2 arguments et choisis 1 mesure."; return; }
+    let p = 0; args.forEach(i=>{ p += ARGS[i][1] ? 4 : -2; }); p = Math.max(0,p);
+    const mesOk = MESURES[Number(mes.value)][1]; if (mesOk) p += 2;
+    bilan(p, args, mesOk);
+  };
+}
+
+/* ---------- Bilan ---------- */
+function bilan(pPorte, args, mesOk){
+  const pSalles = essais.reduce((a,e)=>a+e.p,0), score = pSalles + pPorte;
+  const nbEssais = essais.reduce((a,e)=>a+e.t,0);
+  const lignes = essais.map((e,i)=>`<tr><td>${i+1}. ${NOMS_SALLES[i]}</td><td>${e.t} essai${e.t>1?"s":""}</td><td>+${e.p}</td></tr>`).join("");
+  const argsTxt = ARGS.map((a,i)=>a[1]?`<li class="${args.includes(i)?'ok':'ko'}">${a[0]}</li>`:"").join("");
+  let titre = score>=90 ? "Évasion parfaite !" : score>=70 ? "Bien joué, tu es dehors !" : score>=50 ? "Sorti de justesse" : "Sorti avec l'aide des voisins";
+  app.innerHTML = `<h1>🎉 ${titre}</h1>
+   <div class="carte"><div class="score">${score} / 100</div>
+   <table>${lignes}<tr><td>Porte de sortie</td><td></td><td>+${pPorte}</td></tr></table>
+   <p class="petit">Chaque salle rapporte 18 points au premier essai, 12 au deuxième, 7 au troisième, 3 ensuite. La porte de sortie vaut 10 points.</p></div>
+   <div class="indice"><b class="t">À retenir</b>Les deux bons arguments : <ul>${argsTxt}</ul>${mesOk?"":"Mesure attendue : mettre à jour le DUERP chaque année et former les équipes."}</div>
+   <p class="petit" id="envoi"></p>
+   <button id="rejouer">Rejouer</button>`;
+  $("#rejouer").onclick = accueil;
+  envoyer(pseudo, score, {essais:nbEssais, salles:pSalles, porte:pPorte});
+}
+
+function envoyer(nom, score, details){
+  const el = $("#envoi");
+  if (!(window.MesJeux && MesJeux.ready())){ el.textContent = "Le classement n'est pas disponible pour l'instant."; return; }
+  try{ const g = Access.game("escape-logifun"), sec = g && Access.section(g.section); details.cls = (sec && sec.classes && sec.classes[0]) || ""; }catch(e){}
+  el.textContent = "Enregistrement du score…";
+  MesJeux.save("escape-logifun", nom, score, details).then(r=>{
+    if (!r.ok){ el.textContent = "Score gardé sur cet appareil : il sera envoyé dès que la connexion revient."; return; }
+    return MesJeux.list("escape-logifun", 1000).then(rows=>{
+      const meilleurs = MesJeux.bestPerPlayer(rows).sort((a,b)=>b.score-a.score);
+      const place = meilleurs.filter(x=>x.score>score).length + 1;
+      el.innerHTML = "Score enregistré au classement. Tu es <b>"+place+"<sup>e</sup></b> sur "+meilleurs.length+" joueur"+(meilleurs.length>1?"s":"")+' · <a href="../classement.html" style="color:var(--accent)">Voir le classement</a>';
+    }).catch(()=>{ el.textContent = "Score enregistré au classement."; });
+  });
+}
+
+accueil();
+</script>
+</body>
+</html>

@@ -75,6 +75,21 @@ window.MESJEUX_GAMES = [
     }
   },
   {
+    id: "escape-logifun",
+    section: "terminale",
+    sub: "rhc",
+    title: "Escape game LogiFun",
+    file: "jeux/escape-logifun.html",
+    blurb: "Tu es inspecteur du travail enfermé dans un entrepôt. Résous 5 salles (accidents du travail, document unique, taux de fréquence, indemnités, coûts cachés), entre chaque chiffre du code et convaincs le directeur pour sortir.",
+    scoreLabel: "Score",
+    unit: " pts",
+    bg: "#1d2230", fg: "#ffc629",
+    detail: function (r) {
+      var d = r.details || {};
+      return d.essais == null ? "" : d.essais + " essais" + (d.cls ? " · " + d.cls : "");
+    }
+  },
+  {
     id: "saint-gratien",
     section: "perso",
     title: "Direction ???",
