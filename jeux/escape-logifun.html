@@ -14,6 +14,17 @@ label{display:block;font-weight:600}
 .champ{font:600 18px/46px var(--f-body);width:100%;max-width:320px;padding:0 12px;margin:0 0 28px;border:2px solid var(--ink);border-radius:3px;background:var(--card);color:var(--text)}
 #code{font:800 28px/46px var(--f-display);letter-spacing:.35em;text-align:center}
 .msg{min-height:28px;margin:14px 0;font-weight:600}
+.diplome{margin:0 0 28px;padding:24px 18px;text-align:center;background:var(--card);border:6px double var(--ink);border-radius:6px}
+.diplome p{margin:0 auto}
+.diplome .nom{margin:10px auto;font:800 34px/42px var(--f-display);color:var(--ink);overflow-wrap:anywhere}
+.diplome .rang{display:inline-block;margin-top:14px;padding:2px 12px;background:var(--hit);font-weight:600}
+.diplome .rang:empty{display:none}
+.cadenas{display:block;margin:0 auto 10px;width:96px;height:124px;color:var(--ink)}
+.anse{transform-origin:70px 52px;animation:ouvre .7s .3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes ouvre{from{transform:none}to{transform:translateY(-12px) rotate(28deg)}}
+.confetti{position:fixed;top:-20px;width:9px;height:15px;pointer-events:none;z-index:9;animation:tombe linear forwards}
+@keyframes tombe{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.anse{animation:none;transform:translateY(-12px) rotate(28deg)}.confetti{display:none}}
 </style>
 </head>
 <body>
@@ -31,7 +42,18 @@ label{display:block;font-weight:600}
   </form>
   <section id="victoire" hidden>
     <h2>Victoire, le cadenas est ouvert !</h2>
-    <p id="bravo"></p>
+    <div class="diplome">
+      <svg class="cadenas" viewBox="0 -12 96 124" aria-hidden="true">
+        <path class="anse" d="M26 54V36a22 22 0 0 1 44 0v18" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+        <rect x="12" y="50" width="72" height="56" rx="9" fill="#ffc629"/>
+        <circle cx="48" cy="73" r="8" fill="#1d2230"/><path d="M45 76h6l3 17H42z" fill="#1d2230"/>
+      </svg>
+      <p class="small">Diplôme LogiFun décerné à</p>
+      <p class="nom" id="laureat"></p>
+      <p><strong>Inspecteur du travail d'élite</strong></p>
+      <p class="small" id="bravo"></p>
+      <p class="rang" id="rang"></p>
+    </div>
     <p id="envoi" aria-live="polite"></p>
     <p><a href="../classement.html?game=logifun-cadenas">Voir le classement</a></p>
   </section>
@@ -70,9 +92,36 @@ label{display:block;font-weight:600}
     });
   });
 
+  function confettis() {
+    var couleurs = ["#ffc629", "#e0524f", "#3d63d8", "#2fa86a", "#c66bd6"];
+    for (var i = 0; i < 90; i++) {
+      var c = document.createElement("i");
+      c.className = "confetti"; c.setAttribute("aria-hidden", "true");
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = couleurs[i % couleurs.length];
+      c.style.animationDuration = 2 + Math.random() * 2 + "s";
+      c.style.animationDelay = Math.random() * 1.2 + "s";
+      c.addEventListener("animationend", function () { this.remove(); });
+      document.body.appendChild(c);
+    }
+  }
+
+  /* Ordre d'arrivée : les joueurs différents, du premier au dernier à avoir réussi */
+  function rang(nom) {
+    MesJeux.list(ID, 1000).then(function (rows) {
+      var noms = MesJeux.bestPerPlayer(rows).map(function (x) { return String(x.player).toLowerCase(); });
+      var n = noms.indexOf(nom.toLowerCase()) + 1;
+      if (n) $("rang").textContent = n === 1 ? "🥇 Première personne à ouvrir le cadenas !" :
+        (n === 2 ? "🥈 " : n === 3 ? "🥉 " : "") + n + "e à ouvrir le cadenas";
+    }).catch(function () { /* le diplôme reste affiché sans le rang */ });
+  }
+
   function victoire(nom) {
     $("form").hidden = true; $("victoire").hidden = false;
-    $("bravo").textContent = "Bravo " + nom + " ! Essais : " + essais + ".";
+    $("laureat").textContent = nom;
+    $("bravo").textContent = (essais === 1 ? "Cadenas ouvert du premier coup" : "Cadenas ouvert en " + essais + " essais") +
+      ", le " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) + ".";
+    confettis();
     var el = $("envoi");
     if (!MesJeux.ready()) { el.textContent = "Le classement n'est pas disponible pour l'instant."; return; }
     var g = Access.game(ID), s = g && Access.section(g.section);
@@ -80,6 +129,7 @@ label{display:block;font-weight:600}
     MesJeux.save(ID, nom, 1, { essais: essais, cls: (s && s.classes && s.classes[0]) || "" }).then(function (r) {
       el.textContent = r.ok ? "Ta réussite est enregistrée au classement (1 point)." :
         "Réussite gardée sur cet appareil : elle sera envoyée dès que la connexion revient.";
+      if (r.ok) rang(nom);
     });
   }
 })();
