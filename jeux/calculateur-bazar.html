@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le calculateur fou</title>
+<style>
+:root{ --fond:#1d2230; --carte:#283044; --bord:#46506b; --texte:#eef1f8; --doux:#aab3cc; --accent:#ffc629; --ok:#6fd48a; --ko:#ff8a80; }
+*{box-sizing:border-box}
+body{margin:0; background:var(--fond); color:var(--texte); font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh}
+#app{max-width:720px; margin:0 auto; padding:16px 16px 48px}
+h1{font-size:1.7rem; margin:.2em 0; color:var(--accent)} h2{font-size:1.2rem; margin:.4em 0; color:var(--accent)}
+.carte{background:var(--carte); border:2px solid var(--bord); border-radius:12px; padding:14px 16px; margin:12px 0}
+button{font:inherit; font-weight:600; cursor:pointer; border:0; border-radius:8px; padding:11px 20px; background:var(--accent); color:#1d2230}
+button:hover:not(:disabled){filter:brightness(1.08)} button:disabled{opacity:.45; cursor:not-allowed}
+button.sec{background:transparent; color:var(--texte); border:2px solid var(--bord)}
+button.choix{display:block; width:100%; text-align:left; background:#151a26; color:var(--texte); border:2px solid var(--bord); margin:7px 0; font-weight:500}
+button.choix.ok{border-color:var(--ok); background:#1d3a2b} button.choix.ko{border-color:var(--ko); background:#44262a}
+input[type=text],input[type=number]{font:inherit; padding:9px 10px; border-radius:8px; border:2px solid var(--bord); background:#151a26; color:var(--texte); max-width:100%}
+.hud{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.95rem; color:var(--doux)}
+.hud b{color:var(--accent)}
+.temps{height:10px; border-radius:6px; background:#151a26; overflow:hidden; margin:8px 0}
+.temps i{display:block; height:100%; width:100%; background:var(--ok); transition:width .25s linear, background .3s}
+table{border-collapse:collapse; width:100%} td{border:1px solid var(--bord); padding:7px 10px}
+td.v{text-align:right; font-weight:700; color:var(--accent); white-space:nowrap}
+.obj{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; margin-top:8px}
+.obj span{background:#151a26; border:1px solid var(--bord); border-radius:8px; padding:4px 8px; font-size:.85rem; text-align:center}
+.msg{min-height:1.5em; margin:8px 0; font-weight:600} .ok{color:var(--ok)} .ko{color:var(--ko)}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.petit{font-size:.88rem; color:var(--doux)}
+.score{font-size:2.6rem; font-weight:800; color:var(--accent)}
+.formule{font-family:ui-monospace,Menlo,monospace; background:#00000033; padding:6px 10px; border-radius:6px; display:inline-block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../js/config.js"></script>
+<script src="../js/games.js"></script>
+<script src="../js/scores.js"></script>
+<script>window.MESJEUX_GAME="calculateur-bazar";</script>
+<script src="../js/access.js"></script>
+<script>
+"use strict";
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $("#app");
+const NB = 10, TEMPS = 60;
+const OBJ = {tf:25, tg:0.5, abs:5, rot:25};
+const INDIC = [
+  {k:"tf",  nom:"taux de fréquence",  unite:"",  formule:"accidents avec arrêt × 1 000 000 ÷ heures travaillées"},
+  {k:"tg",  nom:"taux de gravité",    unite:"",  formule:"journées perdues × 1 000 ÷ heures travaillées"},
+  {k:"abs", nom:"taux d'absentéisme", unite:" %", formule:"jours d'absence ÷ jours théoriques travaillés × 100"},
+  {k:"rot", nom:"taux de rotation du personnel", unite:" %", formule:"((entrées + sorties) ÷ 2) ÷ effectif × 100"}
+];
+const NOMS = ["Burger Bazar Lille","Burger Bazar Nantes","Burger Bazar Lyon","Burger Bazar Rennes","Burger Bazar Bordeaux","Burger Bazar Metz","Burger Bazar Tours","Burger Bazar Dijon","Burger Bazar Nice","Burger Bazar Brest","Burger Bazar Amiens","Burger Bazar Pau"];
+const ACTIONS = {
+  secu: {ok:["Mettre à jour le document unique et former les salariés aux équipements dangereux","Installer des protections et revoir l'organisation des postes","Analyser les accidents et rendre les sols antidérapants"],
+         ko:["Organiser des entretiens individuels et former les managers","Augmenter les primes d'objectifs","Ne rien changer : les chiffres reviendront à la normale"]},
+  social:{ok:["Former les managers et organiser des entretiens individuels","Mettre en place une cellule d'écoute et prévenir les risques psychosociaux","Annoncer les plannings à l'avance, en concertation avec l'équipe"],
+         ko:["Acheter de nouvelles protections pour les machines","Mettre à jour uniquement le document unique","Licencier les salariés les plus souvent absents"]},
+  both: {ok:["Lancer un plan complet : prévention des accidents et amélioration du climat social","Traiter les deux : formation à la sécurité et accompagnement des managers"],
+         ko:["Traiter uniquement les accidents","Traiter uniquement l'absentéisme","Ne rien changer"]},
+  none: {ok:["Maintenir la prévention et suivre les indicateurs chaque année","Garder la démarche actuelle et valoriser l'équipe"],
+         ko:["Licencier pour réduire les coûts","Supprimer les formations à la sécurité"]}
+};
+const DIAG = [["secu","Un problème de sécurité"],["social","Un problème de climat social"],["both","Les deux"],["none","Aucun problème"]];
+
+const ri = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick = a=>a[ri(0,a.length-1)];
+const shuffle = a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const r1 = x=>Math.round(x*10)/10;
+
+let pseudo="", manche=0, ordre=[], R=null, S=null, bilan=null, timer=null;
+
+function genere(type, nom){
+  const profil = type;                          /* secu | social | both | none */
+  const E = pick([30,40,50,60]);
+  const H = E*1600, J = E*240;
+  const dangereux = profil==="secu"||profil==="both", mal = profil==="social"||profil==="both";
+  const AT = dangereux ? ri(3,5) : ri(0,1);
+  const JP = AT===0 ? 0 : (dangereux ? Math.round(ri(90,180)/100*H/1000) : ri(4, Math.max(5, Math.floor(0.4*H/1000))));
+  const ABS = Math.round((mal ? ri(80,120)/10 : ri(20,45)/10)/100*J);
+  const rot = mal ? ri(35,50) : ri(10,22);
+  const mv = Math.round(2*rot/100*E), ent = ri(Math.floor(mv/2)-2, Math.floor(mv/2)+2), sor = mv-ent;
+  const val = {tf:AT*1e6/H, tg:JP*1000/H, abs:ABS/J*100, rot:((ent+sor)/2)/E*100};
+  const secu = r1(val.tf)>OBJ.tf || r1(val.tg)>OBJ.tg, soc = r1(val.abs)>OBJ.abs || r1(val.rot)>OBJ.rot;
+  const diag = secu&&soc ? "both" : secu ? "secu" : soc ? "social" : "none";
+  return {nom, E, H, J, AT, JP, ABS, ent, sor, val, diag};
+}
+
+function demarrer(){
+  /* chaque indicateur au moins 2 fois, mélangés */
+  ordre = shuffle([0,1,2,3,0,1,2,3,ri(0,3),ri(0,3)]);
+  const profils = shuffle(["secu","social","both","none","secu","social","both","none",pick(["secu","social","both","none"]),pick(["secu","social"])]);
+  const noms = shuffle(NOMS);
+  R = ordre.map((ind,i)=>Object.assign(genere(profils[i], noms[i]), {ind}));
+  bilan = {points:0, calc:0, diag:0, action:0, aides:0, essais:0, serie:0, meilleure:0};
+  manche = 0; etapeCalcul();
+}
+
+function hud(){ return `<div class="hud"><span>Manche <b>${manche+1}/${NB}</b></span><span>Score <b>${bilan.points}</b></span><span>Série <b>${bilan.serie}</b> 🔥</span></div>`; }
+
+function donnees(m){
+  return `<table>
+   <tr><td>Effectif</td><td class="v">${m.E} salariés</td></tr>
+   <tr><td>Heures travaillées</td><td class="v">${m.H.toLocaleString("fr-FR")}</td></tr>
+   <tr><td>Accidents du travail avec arrêt</td><td class="v">${m.AT}</td></tr>
+   <tr><td>Journées perdues (accidents)</td><td class="v">${m.JP}</td></tr>
+   <tr><td>Jours théoriques travaillés</td><td class="v">${m.J.toLocaleString("fr-FR")}</td></tr>
+   <tr><td>Jours d'absence</td><td class="v">${m.ABS.toLocaleString("fr-FR")}</td></tr>
+   <tr><td>Salariés arrivés / partis</td><td class="v">${m.ent} / ${m.sor}</td></tr></table>
+   <div class="obj"><span>Fréquence ≤ ${OBJ.tf}</span><span>Gravité ≤ ${OBJ.tg}</span><span>Absentéisme ≤ ${OBJ.abs} %</span><span>Rotation ≤ ${OBJ.rot} %</span></div>`;
+}
+
+/* ---------- Étape 1 : le calcul ---------- */
+function etapeCalcul(){
+  const m = R[manche], I = INDIC[m.ind];
+  S = {t0:Date.now(), essais:0, aide:false, fini:false};
+  app.innerHTML = `<h1>🍔 Le calculateur fou</h1>${hud()}
+   <div class="carte"><h2>${m.nom}</h2>${donnees(m)}</div>
+   <div class="carte"><b>Calcule le ${I.nom} de ce restaurant</b> <span class="petit">(arrondi à 1 décimale)</span>
+    <div class="temps"><i id="barre"></i></div>
+    <div class="row"><input type="number" id="rep" step="any" inputmode="decimal" style="width:140px" autofocus>${I.unite?`<span>${I.unite.trim()}</span>`:""}<button id="ok">Valider</button><button class="sec" id="aide">💡 Formule (−2 pts)</button></div>
+    <p class="msg" id="msg"></p><div id="formule"></div></div>`;
+  $("#ok").onclick = verifie; $("#rep").onkeydown = e=>{ if(e.key==="Enter") verifie(); };
+  $("#aide").onclick = ()=>{ if(!S.aide){ S.aide=true; bilan.aides++; } $("#formule").innerHTML = `<span class="formule">${I.formule}</span>`; $("#aide").disabled=true; };
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    const reste = TEMPS - (Date.now()-S.t0)/1000, b = $("#barre");
+    if(b){ b.style.width = Math.max(0,reste/TEMPS*100)+"%"; b.style.background = reste<15?"var(--ko)":"var(--ok)"; }
+    if(reste<=0 && !S.fini) terminer(false, "⏰ Temps écoulé !");
+  }, 250);
+  $("#rep").focus();
+}
+function verifie(){
+  if(S.fini) return;
+  const m=R[manche], I=INDIC[m.ind], v=$("#rep").value;
+  if(v===""){ $("#msg").className="msg ko"; $("#msg").textContent="Écris ton résultat."; return; }
+  S.essais++; bilan.essais++;
+  const bon = Math.abs(Number(v)-m.val[I.k]) <= 0.06 + (m.val[I.k]>=20 ? 0.04 : 0);
+  if(bon) terminer(true, "");
+  else if(S.essais>=2) terminer(false, "❌ Raté.");
+  else { $("#msg").className="msg ko"; $("#msg").textContent="Pas tout à fait… il te reste un essai. Vérifie les données utilisées."; }
+}
+function terminer(bon, texte){
+  S.fini=true; clearInterval(timer);
+  const m=R[manche], I=INDIC[m.ind], sec=(Date.now()-S.t0)/1000;
+  let pts=0;
+  if(bon){ pts = S.essais===1 ? 4 : 2; if(sec<=25 && S.essais===1) pts += 1; if(S.aide) pts = Math.max(0,pts-2); bilan.calc++; }
+  bilan.points += pts;
+  S.pCalc = pts;
+  const res = r1(m.val[I.k]).toLocaleString("fr-FR");
+  $("#msg").className = "msg "+(bon?"ok":"ko");
+  $("#msg").innerHTML = bon ? `✅ Bien joué ! ${res}${I.unite} (+${pts} point${pts>1?"s":""}${sec<=25&&S.essais===1&&!S.aide?", bonus rapidité":""})`
+                            : `${texte} La bonne réponse : <b>${res}${I.unite}</b> (${I.formule}).`;
+  $("#ok").disabled=true; $("#rep").disabled=true; $("#aide").disabled=true;
+  const suite=document.createElement("button"); suite.textContent="Passer au diagnostic →"; suite.onclick=etapeDiag;
+  $("#msg").after(suite);
+}
+
+/* ---------- Étape 2 : diagnostic ---------- */
+function etapeDiag(){
+  const m=R[manche];
+  app.innerHTML = `<h1>🔎 Diagnostic</h1>${hud()}
+   <div class="carte"><h2>${m.nom}</h2>
+   <table>
+    <tr><td>Taux de fréquence</td><td class="v">${r1(m.val.tf).toLocaleString("fr-FR")}</td><td class="petit">≤ ${OBJ.tf}</td></tr>
+    <tr><td>Taux de gravité</td><td class="v">${r1(m.val.tg).toLocaleString("fr-FR")}</td><td class="petit">≤ ${OBJ.tg}</td></tr>
+    <tr><td>Taux d'absentéisme</td><td class="v">${r1(m.val.abs).toLocaleString("fr-FR")} %</td><td class="petit">≤ ${OBJ.abs} %</td></tr>
+    <tr><td>Taux de rotation</td><td class="v">${r1(m.val.rot).toLocaleString("fr-FR")} %</td><td class="petit">≤ ${OBJ.rot} %</td></tr></table>
+   <p><b>Que révèlent ces indicateurs ?</b></p>
+   ${DIAG.map(d=>`<button class="choix" data-k="${d[0]}">${d[1]}</button>`).join("")}<p class="msg" id="msg"></p></div>`;
+  app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>{
+    app.querySelectorAll("button.choix").forEach(x=>x.disabled=true);
+    const bon = b.dataset.k===m.diag; b.classList.add(bon?"ok":"ko");
+    if(!bon) app.querySelector(`button.choix[data-k="${m.diag}"]`).classList.add("ok");
+    if(bon){ bilan.points+=3; bilan.diag++; }
+    S.diagOk = bon;
+    $("#msg").className="msg "+(bon?"ok":"ko");
+    $("#msg").textContent = bon ? "✅ Bon diagnostic ! (+3 points)" : "❌ Ce n'est pas le bon diagnostic : compare chaque indicateur à son objectif.";
+    const suite=document.createElement("button"); suite.textContent="Choisir l'action →"; suite.onclick=etapeAction; $("#msg").after(suite);
+  });
+}
+
+/* ---------- Étape 3 : l'action ---------- */
+function etapeAction(){
+  const m=R[manche], A=ACTIONS[m.diag];
+  const bonne = pick(A.ok), mauvaises = shuffle(A.ko).slice(0, 2);
+  const opts = shuffle([{t:bonne,ok:true}, ...mauvaises.map(t=>({t,ok:false}))]);
+  app.innerHTML = `<h1>🛠️ L'action</h1>${hud()}
+   <div class="carte"><h2>${m.nom}</h2><p><b>Quelle action recommandes-tu au PDG ?</b></p>
+   ${opts.map((o,i)=>`<button class="choix" data-i="${i}">${o.t}</button>`).join("")}<p class="msg" id="msg"></p></div>`;
+  app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>{
+    app.querySelectorAll("button.choix").forEach(x=>{ x.disabled=true; if(opts[x.dataset.i].ok) x.classList.add("ok"); });
+    const bon = opts[b.dataset.i].ok; if(!bon) b.classList.add("ko");
+    if(bon){ bilan.points+=2; bilan.action++; }
+    const manchePleine = S.pCalc>0 && S.diagOk && bon;
+    bilan.serie = manchePleine ? bilan.serie+1 : 0; bilan.meilleure = Math.max(bilan.meilleure, bilan.serie);
+    $("#msg").className="msg "+(bon?"ok":"ko");
+    $("#msg").textContent = bon ? "✅ Bonne décision ! (+2 points)" : "❌ Cette action ne répond pas au problème identifié.";
+    const suite=document.createElement("button"); suite.textContent = manche<NB-1 ? "Restaurant suivant →" : "Voir mon bilan →";
+    suite.onclick = ()=>{ manche++; manche<NB ? etapeCalcul() : fin(); }; $("#msg").after(suite);
+  });
+}
+
+/* ---------- Écrans ---------- */
+function accueil(){
+  app.innerHTML = `<h1>🍔 Le calculateur fou</h1>
+   <div class="carte"><p>Tu es consultant RH pour <b>Burger Bazar</b> (entreprise fictive). Tu enchaînes <b>10 restaurants</b> : à chacun, tu <b>calcules un indicateur social</b> (60 secondes), tu <b>poses le diagnostic</b> et tu <b>choisis l'action</b> à recommander.</p>
+   <p class="petit">Score sur 100 : calcul 4 points (+1 si tu es rapide), diagnostic 3 points, action 2 points. La formule est disponible, mais elle te coûte 2 points. Les données changent à chaque partie.</p>
+   <label for="nom"><b>Ton prénom + l'initiale de ton nom</b> (jamais le nom complet)</label><br>
+   <input id="nom" type="text" maxlength="24" placeholder="Exemple : Léa D." autocomplete="off" style="width:100%">
+   <p class="msg ko" id="err"></p><button id="go">C'est parti !</button></div>`;
+  $("#go").onclick=()=>{ const v=$("#nom").value.replace(/\s+/g," ").trim(); if(v.length<2){ $("#err").textContent="Écris ton prénom et l'initiale de ton nom."; return; } pseudo=v; demarrer(); };
+}
+function fin(){
+  const sc=bilan.points;
+  const titre = sc>=90?"Consultant légendaire !":sc>=70?"Excellent consultant":sc>=50?"Consultant prometteur":"Consultant en formation";
+  app.innerHTML = `<h1>🏆 ${titre}</h1>
+   <div class="carte"><div class="score">${sc} / 100</div>
+   <p>Calculs réussis : <b>${bilan.calc}/${NB}</b> · diagnostics justes : <b>${bilan.diag}/${NB}</b> · bonnes actions : <b>${bilan.action}/${NB}</b><br>Meilleure série : <b>${bilan.meilleure}</b> 🔥 · formules utilisées : ${bilan.aides}</p></div>
+   <p class="petit" id="envoi"></p><button id="rejouer">Rejouer (nouveaux restaurants)</button>`;
+  $("#rejouer").onclick=demarrer;
+  envoyer(pseudo, sc, {calc:bilan.calc, diag:bilan.diag, action:bilan.action, aides:bilan.aides, serie:bilan.meilleure});
+}
+function envoyer(nom, score, details){
+  const el=$("#envoi");
+  if(!(window.MesJeux && MesJeux.ready())){ el.textContent="Le classement n'est pas disponible pour l'instant."; return; }
+  try{ const g=Access.game("calculateur-bazar"), sec=g&&Access.section(g.section); details.cls=(sec&&sec.classes&&sec.classes[0])||""; }catch(e){}
+  el.textContent="Enregistrement du score…";
+  MesJeux.save("calculateur-bazar", nom, score, details).then(r=>{
+    if(!r.ok){ el.textContent="Score gardé sur cet appareil : il sera envoyé dès que la connexion revient."; return; }
+    return MesJeux.list("calculateur-bazar",1000).then(rows=>{
+      const meilleurs=MesJeux.bestPerPlayer(rows).sort((a,b)=>b.score-a.score);
+      const place=meilleurs.filter(x=>x.score>score).length+1;
+      el.innerHTML="Score enregistré au classement. Tu es <b>"+place+"<sup>e</sup></b> sur "+meilleurs.length+" joueur"+(meilleurs.length>1?"s":"")+' · <a href="../classement.html" style="color:var(--accent)">Voir le classement</a>';
+    }).catch(()=>{ el.textContent="Score enregistré au classement."; });
+  });
+}
+accueil();
+</script>
+</body>
+</html>

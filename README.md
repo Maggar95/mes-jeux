@@ -38,6 +38,13 @@ L'escape game se joue sur la fiche papier. La page `jeux/escape-logifun.html` (s
 - Le code du cadenas n'est pas écrit en clair : la page garde son empreinte (`EMPREINTE`).
 - Identifiant dans la table `scores` : `logifun-cadenas-2` (l'ancienne version à 5 salles utilisait `escape-logifun`).
 
+## Le calculateur fou (Terminale, RHC)
+
+Jeu sur les indicateurs sociaux du chapitre 6 (taux de fréquence, taux de gravité, absentéisme, rotation). Fichier : `jeux/calculateur-bazar.html` ; pas de code d'accès. Prénom + initiale, puis 10 restaurants fictifs (« Burger Bazar ») tirés au hasard : à chacun, l'élève calcule un indicateur en 60 secondes, pose le diagnostic (sécurité, climat social, les deux ou aucun) et choisit l'action à recommander.
+
+- **Score sur 100** : par restaurant, calcul 4 points (2 au second essai, +1 si réponse juste au premier essai en 25 s ou moins), diagnostic 3 points, action 2 points. Utiliser la formule coûte 2 points sur le calcul. Détails stockés : calculs, diagnostics et actions réussis, formules utilisées, meilleure série, classe.
+- Les données sont générées à chaque partie (fonction `genere`). Les objectifs du groupe sont dans `OBJ` (fréquence 25, gravité 0,5, absentéisme 5 %, rotation 25 %) ; les actions proposées dans `ACTIONS`.
+
 ## Page « Les codes » (Perso)
 
 Dans la rubrique Perso, un menu déroulant « Les codes » est fermé par un code à 6 chiffres. Il affiche les codes des jeux et celui de la rubrique Perso.

@@ -90,6 +90,21 @@ window.MESJEUX_GAMES = [
     }
   },
   {
+    id: "calculateur-bazar",
+    section: "terminale",
+    sub: "rhc",
+    title: "Le calculateur fou",
+    file: "jeux/calculateur-bazar.html",
+    blurb: "Consultant RH chez Burger Bazar, tu enchaînes 10 restaurants : calcule un indicateur social en 60 secondes, pose le diagnostic (sécurité ou climat social) et recommande la bonne action. Les données changent à chaque partie.",
+    scoreLabel: "Score",
+    unit: " pts",
+    bg: "#1d2230", fg: "#ffc629",
+    detail: function (r) {
+      var d = r.details || {};
+      return d.calc == null ? "" : d.calc + "/10 calculs · série " + d.serie + (d.cls ? " · " + d.cls : "");
+    }
+  },
+  {
     id: "saint-gratien",
     section: "perso",
     title: "Direction ???",
