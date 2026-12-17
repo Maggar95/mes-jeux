@@ -50,7 +50,7 @@ button.choix{padding:14px 16px}
 "use strict";
 const $ = (s, r) => (r || document).querySelector(s);
 const app = $("#app");
-const TEMPS = 25, RAPIDE = 10;
+
 const MODES = {
   A: {titre:"Quelle qualification ?", ico:"🩹", choix:[["AT","Accident du travail"],["MP","Maladie professionnelle"],["NON","Ni l'un ni l'autre"]]},
   B: {titre:"Quel risque ?", ico:"⚠️", choix:[["TMS","TMS (troubles musculo-squelettiques)"],["RPS","Risques psychosociaux (stress, souffrance)"],["HAR","Harcèlement"],["ACC","Risque d'accident"]]},
@@ -167,7 +167,7 @@ const ri = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const shuffle = a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
 
 let pseudo="", n=0, etapes=[], bilan=null, timer=null, t0=0, fini=false, deja=null;
-const TOTAL_MAX = 250;
+const TOTAL_MAX = 190;
 
 function demarrer(){
   const cartes = [];
@@ -187,7 +187,7 @@ function avance(){
   if(e.t!=="carte" && deja!==e.t){
     deja = e.t;
     const txt = e.t==="dossier"
-      ? `<h2>🗂️ Nouveau : le dossier</h2><p>Un accident vient d'arriver à La Poste. Tu suis le dossier étape par étape : <b>${etapes.filter(x=>x.t==="dossier").length} questions</b> sur la démarche à suivre (10 points chacune, 30 secondes).</p>`
+      ? `<h2>🗂️ Nouveau : le dossier</h2><p>Un accident vient d'arriver à La Poste. Tu suis le dossier étape par étape : <b>${etapes.filter(x=>x.t==="dossier").length} questions</b> sur la démarche à suivre (10 points chacune).</p>`
       : `<h2>⚖️ Nouveau : qui est responsable ?</h2><p>Un salarié s'est blessé. Coche <b>tout ce que l'employeur aurait dû faire</b> pour l'éviter, sans cocher les mauvaises idées. <b>2 situations</b>, 10 points chacune.</p>`;
     app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}<div class="carte">${txt}<button id="go2">C'est parti →</button></div>`;
     $("#go2").onclick = montre; return;
@@ -196,14 +196,7 @@ function avance(){
 }
 function montre(){ const e = etapes[n]; e.t==="carte" ? carte(e) : e.t==="dossier" ? dossier(e) : resp(e); }
 
-function lancerTimer(sec){
-  clearInterval(timer);
-  timer = setInterval(()=>{
-    const reste = sec-(Date.now()-t0)/1000, b=$("#barre");
-    if(b){ b.style.width=Math.max(0,reste/sec*100)+"%"; b.style.background = reste<8?"var(--ko)":"var(--ok)"; }
-    if(reste<=0 && !fini){ etapes[n].t==="dossier" ? repDossier(null) : repondre(null, null); }
-  }, 250);
-}
+function lancerTimer(){ clearInterval(timer); }
 function suivante(){
   const s=document.createElement("button"); s.textContent = n<etapes.length-1 ? "Suite →" : "Voir mon bilan →";
   s.onclick = ()=>{ n++; avance(); }; $("#msg").after(s); s.scrollIntoView({block:"nearest", behavior:"smooth"});
@@ -214,23 +207,22 @@ function carte(c){
   const M = MODES[c.m];
   fini = false; t0 = Date.now();
   app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}
-   <div class="temps"><i id="barre"></i></div>
    <div class="carte"><div class="petit">${M.ico} ${M.titre}</div><p class="situ">${c.txt}</p>
    ${M.choix.map(x=>`<button class="choix" data-k="${x[0]}">${x[1]}</button>`).join("")}
    <p class="msg" id="msg"></p></div>`;
   app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>repondre(b.dataset.k, b));
-  lancerTimer(TEMPS);
+  lancerTimer();
 }
 function repondre(k, btn){
   if(fini) return; fini = true; clearInterval(timer);
-  const c = etapes[n], sec=(Date.now()-t0)/1000, bon = k===c.k;
+  const c = etapes[n], bon = k===c.k;
   app.querySelectorAll("button.choix").forEach(x=>{ x.disabled=true; if(x.dataset.k===c.k) x.classList.add("ok"); });
-  let pts = 0, bonus = false;
-  if(bon){ pts = 10; if(sec<=RAPIDE){ pts += 5; bonus = true; bilan.rapides++; } bilan.ok++; bilan.parMode[c.m]++; bilan.serie++; bilan.meilleure = Math.max(bilan.meilleure, bilan.serie); }
+  let pts = 0;
+  if(bon){ pts = 10; bilan.ok++; bilan.parMode[c.m]++; bilan.serie++; bilan.meilleure = Math.max(bilan.meilleure, bilan.serie); }
   else { if(btn) btn.classList.add("ko"); bilan.serie = 0; }
   bilan.points += pts;
   $("#msg").className = "msg "+(bon?"ok":"ko");
-  $("#msg").innerHTML = (bon ? `✅ Bien vu ! +${pts} pts${bonus?" (bonus rapidité)":""}` : (k===null ? "⏰ Temps écoulé !" : "❌ Raté.")) + `<br><span class="expl">${c.e}</span>`;
+  $("#msg").innerHTML = (bon ? `✅ Bien vu ! +${pts} pts` : (k===null ? "⏰ Temps écoulé !" : "❌ Raté.")) + `<br><span class="expl">${c.e}</span>`;
   suivante();
 }
 
@@ -240,13 +232,12 @@ function dossier(e){
   const opts = shuffle(e.s.o.map((t,i)=>({t, ok:i===e.s.b})));
   e.opts = opts;
   app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}
-   <div class="temps"><i id="barre"></i></div>
    <div class="carte"><div class="petit">🗂️ ${e.D.titre} · question ${e.i+1}/${e.D.etapes.length}</div>
    <p class="cas">${e.D.cas}</p><p class="situ">${e.s.q}</p>
    ${opts.map((o,i)=>`<button class="choix" data-i="${i}">${o.t}</button>`).join("")}
    <p class="msg" id="msg"></p></div>`;
   app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>repDossier(+b.dataset.i));
-  lancerTimer(30);
+  lancerTimer();
 }
 function repDossier(i){
   if(fini) return; fini = true; clearInterval(timer);
@@ -290,10 +281,10 @@ function validerResp(){
 function accueil(){
   app.innerHTML = `<h1>📮 Le tri du facteur</h1>
    <div class="carte"><p>Tu es <b>chargé de la santé au travail à La Poste</b>. Trois épreuves :</p>
-   <p>1️⃣ <b>12 situations à trier</b> en 25 secondes (accident ou maladie ? quel risque ? qui agit ou qui paie ?)<br>
+   <p>1️⃣ <b>12 situations à trier</b> (accident ou maladie ? quel risque ? qui agit ou qui paie ?)<br>
    2️⃣ <b>Un dossier d'accident</b> à suivre étape par étape<br>
    3️⃣ <b>2 enquêtes « qui est responsable ? »</b> : ce que l'employeur aurait dû faire.</p>
-   <p class="petit">Score sur 250. Cartes : 10 points, +5 si tu réponds en moins de 10 secondes. Les situations changent à chaque partie. Compte environ 8 minutes.</p>
+   <p class="petit">Pas de chronomètre : prends ton temps. Score sur 190 (10 points par bonne réponse). Les situations changent à chaque partie. Compte environ 8 minutes.</p>
    <label for="nom"><b>Ton prénom + l'initiale de ton nom</b> (jamais le nom complet)</label><br>
    <input id="nom" type="text" maxlength="24" placeholder="Exemple : Léa D." autocomplete="off" style="width:100%">
    <p class="msg ko" id="err"></p><button id="go">C'est parti !</button></div>`;
@@ -301,16 +292,16 @@ function accueil(){
 }
 function fin(){
   const sc=bilan.points;
-  const titre = sc>=210?"Inspecteur légendaire !":sc>=170?"Excellent préventeur":sc>=110?"Préventeur prometteur":"Préventeur en formation";
+  const titre = sc>=160?"Inspecteur légendaire !":sc>=130?"Excellent préventeur":sc>=85?"Préventeur prometteur":"Préventeur en formation";
   const nom = {A:"qualifier (accident / maladie)",B:"repérer le risque",C:"savoir qui agit ou paie"};
   const faible = ["A","B","C"].sort((a,b)=>bilan.parMode[a]-bilan.parMode[b])[0];
   app.innerHTML = `<h1>🏆 ${titre}</h1>
    <div class="carte"><div class="score">${sc} / ${TOTAL_MAX}</div>
-   <p>Cartes : <b>${bilan.ok}/12</b> · dossier : <b>${bilan.dossier}/5</b> · responsabilité : <b>${bilan.resp}/20</b><br>Réponses rapides : <b>${bilan.rapides}</b> · meilleure série : <b>${bilan.meilleure}</b> 🔥</p>
+   <p>Cartes : <b>${bilan.ok}/12</b> · dossier : <b>${bilan.dossier}/5</b> · responsabilité : <b>${bilan.resp}/20</b><br>Meilleure série : <b>${bilan.meilleure}</b> 🔥</p>
    <p class="petit">Qualifier : ${bilan.parMode.A}/4 · Repérer le risque : ${bilan.parMode.B}/4 · Qui agit ou paie : ${bilan.parMode.C}/4${bilan.parMode[faible]<4?` — à revoir : <b>${nom[faible]}</b>`:""}</p></div>
    <p class="petit" id="envoi"></p><button id="rejouer">Rejouer (nouvelles situations)</button>`;
   $("#rejouer").onclick=demarrer;
-  envoyer(pseudo, sc, {ok:bilan.ok, dossier:bilan.dossier, resp:bilan.resp, rapides:bilan.rapides, serie:bilan.meilleure});
+  envoyer(pseudo, sc, {ok:bilan.ok, dossier:bilan.dossier, resp:bilan.resp, serie:bilan.meilleure});
 }
 function envoyer(nom, score, details){
   const el=$("#envoi");

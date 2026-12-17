@@ -40,7 +40,7 @@ L'escape game se joue sur la fiche papier. La page `jeux/escape-logifun.html` (s
 
 ## Le tri du facteur (Terminale, RHC)
 
-Jeu sur le chapitre 6 (santé et sécurité), score sur 250, environ 8 minutes : 12 cartes tirées d'un pool de 20 par type (accident/maladie professionnelle, risque TMS/RPS/harcèlement/accident, qui agit ou paie), un dossier d'accident ou de maladie professionnelle en 5 étapes (démarches, CPAM, prévention), puis 2 situations « qui est responsable ? » (cases à cocher). Fichier : `jeux/tri-facteur.html` ; pas de code d'accès.
+Jeu sur le chapitre 6 (santé et sécurité), score sur 190, sans chronomètre, environ 8 minutes : 12 cartes tirées d'un pool de 20 par type (accident/maladie professionnelle, risque TMS/RPS/harcèlement/accident, qui agit ou paie), un dossier d'accident ou de maladie professionnelle en 5 étapes (démarches, CPAM, prévention), puis 2 situations « qui est responsable ? » (cases à cocher). Fichier : `jeux/tri-facteur.html` ; pas de code d'accès.
 
 ## Le calculateur fou (Terminale, RHC)
 
