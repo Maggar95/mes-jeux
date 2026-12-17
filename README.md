@@ -38,6 +38,10 @@ L'escape game se joue sur la fiche papier. La page `jeux/escape-logifun.html` (s
 - Le code du cadenas n'est pas écrit en clair : la page garde son empreinte (`EMPREINTE`).
 - Identifiant dans la table `scores` : `logifun-cadenas-2` (l'ancienne version à 5 salles utilisait `escape-logifun`).
 
+## Le tri du facteur (Terminale, RHC)
+
+Jeu sur le chapitre 6 (santé et sécurité) : 12 situations tirées au hasard, 25 secondes chacune (accident du travail / maladie professionnelle, type de risque TMS/RPS/harcèlement/accident, qui agit ou qui paie). Fichier : `jeux/tri-facteur.html` ; pas de code d'accès. Score sur 180.
+
 ## Le calculateur fou (Terminale, RHC)
 
 Jeu sur les indicateurs sociaux du chapitre 6 (taux de fréquence, taux de gravité, absentéisme, rotation). Fichier : `jeux/calculateur-bazar.html` ; pas de code d'accès. Prénom + initiale, puis 10 restaurants fictifs (« Burger Bazar ») tirés au hasard : à chacun, l'élève calcule un indicateur en 60 secondes, pose le diagnostic (sécurité, climat social, les deux ou aucun) et choisit l'action à recommander.

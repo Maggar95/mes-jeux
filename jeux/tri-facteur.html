@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le tri du facteur</title>
+<style>
+:root{ --fond:#14233a; --carte:#1e3350; --bord:#46506b; --texte:#eef1f8; --doux:#aab3cc; --accent:#ffc629; --ok:#6fd48a; --ko:#ff8a80; }
+*{box-sizing:border-box}
+body{margin:0; background:var(--fond); color:var(--texte); font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh}
+#app{max-width:720px; margin:0 auto; padding:16px 16px 48px}
+h1{font-size:1.7rem; margin:.2em 0; color:var(--accent)} h2{font-size:1.2rem; margin:.4em 0; color:var(--accent)}
+.carte{background:var(--carte); border:2px solid var(--bord); border-radius:12px; padding:14px 16px; margin:12px 0}
+button{font:inherit; font-weight:600; cursor:pointer; border:0; border-radius:8px; padding:11px 20px; background:var(--accent); color:#1d2230}
+button:hover:not(:disabled){filter:brightness(1.08)} button:disabled{opacity:.45; cursor:not-allowed}
+button.sec{background:transparent; color:var(--texte); border:2px solid var(--bord)}
+button.choix{display:block; width:100%; text-align:left; background:#151a26; color:var(--texte); border:2px solid var(--bord); margin:7px 0; font-weight:500}
+button.choix.ok{border-color:var(--ok); background:#1d3a2b} button.choix.ko{border-color:var(--ko); background:#44262a}
+input[type=text],input[type=number]{font:inherit; padding:9px 10px; border-radius:8px; border:2px solid var(--bord); background:#151a26; color:var(--texte); max-width:100%}
+.hud{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.95rem; color:var(--doux)}
+.hud b{color:var(--accent)}
+.temps{height:10px; border-radius:6px; background:#151a26; overflow:hidden; margin:8px 0}
+.temps i{display:block; height:100%; width:100%; background:var(--ok); transition:width .25s linear, background .3s}
+table{border-collapse:collapse; width:100%} td{border:1px solid var(--bord); padding:7px 10px}
+td.v{text-align:right; font-weight:700; color:var(--accent); white-space:nowrap}
+.obj{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; margin-top:8px}
+.obj span{background:#151a26; border:1px solid var(--bord); border-radius:8px; padding:4px 8px; font-size:.85rem; text-align:center}
+.msg{min-height:1.5em; margin:8px 0; font-weight:600} .ok{color:var(--ok)} .ko{color:var(--ko)}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.petit{font-size:.88rem; color:var(--doux)}
+.score{font-size:2.6rem; font-weight:800; color:var(--accent)}
+.formule{font-family:ui-monospace,Menlo,monospace; background:#00000033; padding:6px 10px; border-radius:6px; display:inline-block}
+.situ{font-size:1.1rem; font-weight:600; margin:.5em 0 .8em}
+.expl{font-weight:400; color:var(--texte)}
+button.choix{padding:14px 16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../js/config.js"></script>
+<script src="../js/games.js"></script>
+<script src="../js/scores.js"></script>
+<script>window.MESJEUX_GAME="tri-facteur";</script>
+<script src="../js/access.js"></script>
+<script>
+"use strict";
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $("#app");
+const NB = 12, TEMPS = 25, RAPIDE = 10;
+const MODES = {
+  A: {titre:"Quelle qualification ?", ico:"🩹", choix:[["AT","Accident du travail"],["MP","Maladie professionnelle"],["NON","Ni l'un ni l'autre"]]},
+  B: {titre:"Quel risque ?", ico:"⚠️", choix:[["TMS","TMS (troubles musculo-squelettiques)"],["RPS","Risques psychosociaux (stress, souffrance)"],["HAR","Harcèlement"],["ACC","Risque d'accident"]]},
+  C: {titre:"Qui agit ou qui paie ?", ico:"🏛️", choix:[["EMP","L'employeur"],["SS","La Sécurité sociale (CPAM)"],["MUT","La complémentaire santé (mutuelle)"]]}
+};
+const POOL = {
+ A: [
+  ["Un facteur glisse sur une plaque de verglas pendant sa tournée et se fracture le poignet.","AT","Accident survenu par le fait ou à l'occasion du travail : c'est un accident du travail."],
+  ["Une factrice trébuche dans l'escalier du centre de tri, pendant son service, et se blesse au genou.","AT","Soudain, sur le lieu et pendant le temps de travail : accident du travail."],
+  ["Un trieur développe une tendinite à l'épaule après des années de gestes répétitifs ; elle figure au tableau des maladies professionnelles.","MP","Maladie qui se développe peu à peu à cause du travail et inscrite à un tableau : maladie professionnelle."],
+  ["Un facteur se foule la cheville en jouant au football avec ses amis, un dimanche.","NON","Aucun lien avec le travail : ce n'est ni un accident du travail ni une maladie professionnelle."],
+  ["Un facteur est mordu par un chien au cours de sa distribution.","AT","Accident soudain pendant l'exécution du travail : accident du travail."],
+  ["Un agent du centre de tri souffre d'un syndrome du canal carpien dû à ses gestes répétitifs ; il est reconnu au tableau.","MP","Un TMS reconnu au tableau est une maladie professionnelle."],
+  ["Un salarié se coupe la main en cuisinant chez lui pendant ses congés.","NON","Accident de la vie privée, sans lien avec le travail."],
+  ["Un salarié est victime d'un malaise sur son lieu de travail, pendant son service.","AT","Tout accident survenu au temps et au lieu de travail est présumé être un accident du travail."]
+ ],
+ B: [
+  ["Un facteur porte chaque jour des sacs de courrier de 15 kg et souffre du dos et des épaules.","TMS","Charges lourdes et douleurs articulaires : ce sont des TMS."],
+  ["Un chef humilie régulièrement un facteur devant ses collègues et lui impose des tournées en plus, par représailles.","HAR","Agissements répétés qui dégradent les conditions de travail : harcèlement moral."],
+  ["Tournées sans cesse rallongées, pression des objectifs, insomnies et épuisement chez plusieurs facteurs.","RPS","Stress et épuisement causés par l'organisation du travail : risques psychosociaux."],
+  ["Dans le centre de tri, les sols sont glissants et des câbles traînent dans les allées.","ACC","Danger matériel qui peut provoquer une chute : risque d'accident."],
+  ["Un agent trie le courrier huit heures par jour avec le même geste et ressent des douleurs au poignet.","TMS","Geste répétitif et douleur au poignet : TMS."],
+  ["Un collègue multiplie les remarques et gestes à connotation sexuelle malgré les refus d'une factrice.","HAR","Il s'agit de harcèlement sexuel."],
+  ["Un facteur reçoit des insultes et des menaces d'usagers et appréhende de partir en tournée.","RPS","Les violences et la peur au travail relèvent des risques psychosociaux."],
+  ["Un facteur roule en scooter sans casque ni gants pour tenir ses délais.","ACC","Absence de protection : risque d'accident."]
+ ],
+ C: [
+  ["Évaluer les risques et les consigner dans le document unique.","EMP","C'est une obligation de l'employeur en matière de prévention."],
+  ["Verser des indemnités journalières pendant l'arrêt pour accident du travail.","SS","Les accidents du travail sont pris en charge par la Sécurité sociale (CPAM)."],
+  ["Rembourser en plus de la Sécurité sociale une partie des frais de lunettes ou de dentiste.","MUT","La complémentaire santé complète les remboursements de la Sécurité sociale."],
+  ["Former les salariés aux gestes et postures pour éviter les TMS.","EMP","La formation à la sécurité fait partie des actions de prévention de l'employeur."],
+  ["Instruire le dossier et reconnaître qu'une maladie est professionnelle.","SS","C'est la caisse de Sécurité sociale (CPAM) qui reconnaît la maladie professionnelle."],
+  ["Financer au moins la moitié de la cotisation de la complémentaire santé des salariés.","EMP","La complémentaire santé est obligatoire en entreprise et l'employeur doit en financer au moins 50 %."],
+  ["Prendre en charge les soins liés à un accident du travail, sans avance de frais pour le salarié.","SS","Les soins d'un accident du travail sont pris en charge par la Sécurité sociale."],
+  ["Aménager les postes de travail, par exemple avec un chariot pour transporter les sacs.","EMP","L'employeur doit adapter le travail pour préserver la santé des salariés."]
+ ]
+};
+const ri = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const shuffle = a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
+
+let pseudo="", n=0, cartes=[], bilan=null, timer=null, t0=0, fini=false;
+
+function demarrer(){
+  cartes = [];
+  ["A","B","C"].forEach(m=>shuffle(POOL[m]).slice(0,4).forEach(c=>cartes.push({m, t:c[0], k:c[1], e:c[2]})));
+  cartes = shuffle(cartes);
+  bilan = {points:0, ok:0, serie:0, meilleure:0, rapides:0, parMode:{A:0,B:0,C:0}};
+  n = 0; carte();
+}
+function hud(){ return `<div class="hud"><span>Carte <b>${n+1}/${NB}</b></span><span>Score <b>${bilan.points}</b></span><span>Série <b>${bilan.serie}</b> 🔥</span></div>`; }
+
+function carte(){
+  const c = cartes[n], M = MODES[c.m];
+  fini = false; t0 = Date.now();
+  app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}
+   <div class="temps"><i id="barre"></i></div>
+   <div class="carte"><div class="petit">${M.ico} ${M.titre}</div><p class="situ">${c.t}</p>
+   ${M.choix.map(x=>`<button class="choix" data-k="${x[0]}">${x[1]}</button>`).join("")}
+   <p class="msg" id="msg"></p></div>`;
+  app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>repondre(b.dataset.k, b));
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    const reste = TEMPS-(Date.now()-t0)/1000, b=$("#barre");
+    if(b){ b.style.width=Math.max(0,reste/TEMPS*100)+"%"; b.style.background = reste<8?"var(--ko)":"var(--ok)"; }
+    if(reste<=0 && !fini) repondre(null, null);
+  }, 250);
+}
+function repondre(k, btn){
+  if(fini) return; fini = true; clearInterval(timer);
+  const c = cartes[n], sec=(Date.now()-t0)/1000, bon = k===c.k;
+  app.querySelectorAll("button.choix").forEach(x=>{ x.disabled=true; if(x.dataset.k===c.k) x.classList.add("ok"); });
+  let pts = 0, bonus = false;
+  if(bon){ pts = 10; if(sec<=RAPIDE){ pts += 5; bonus = true; bilan.rapides++; } bilan.ok++; bilan.parMode[c.m]++; bilan.serie++; bilan.meilleure = Math.max(bilan.meilleure, bilan.serie); }
+  else { if(btn) btn.classList.add("ko"); bilan.serie = 0; }
+  bilan.points += pts;
+  $("#msg").className = "msg "+(bon?"ok":"ko");
+  $("#msg").innerHTML = (bon ? `✅ Bien vu ! +${pts} pts${bonus?" (bonus rapidité)":""}` : (k===null ? "⏰ Temps écoulé !" : "❌ Raté.")) + `<br><span class="expl">${c.e}</span>`;
+  const suite=document.createElement("button"); suite.textContent = n<NB-1 ? "Carte suivante →" : "Voir mon bilan →";
+  suite.onclick = ()=>{ n++; n<NB ? carte() : fin(); }; $("#msg").after(suite);
+  suite.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+
+function accueil(){
+  app.innerHTML = `<h1>📮 Le tri du facteur</h1>
+   <div class="carte"><p>Tu es <b>chargé de la santé au travail à La Poste</b>. Le courrier de la santé et de la sécurité arrive : tu as <b>25 secondes</b> pour trier chacune des <b>12 situations</b> (accident ou maladie ? quel risque ? qui agit ou qui paie ?).</p>
+   <p class="petit">Score sur 180 : bonne réponse 10 points, +5 si tu réponds en moins de 10 secondes. Les situations changent à chaque partie.</p>
+   <label for="nom"><b>Ton prénom + l'initiale de ton nom</b> (jamais le nom complet)</label><br>
+   <input id="nom" type="text" maxlength="24" placeholder="Exemple : Léa D." autocomplete="off" style="width:100%">
+   <p class="msg ko" id="err"></p><button id="go">C'est parti !</button></div>`;
+  $("#go").onclick=()=>{ const v=$("#nom").value.replace(/\s+/g," ").trim(); if(v.length<2){ $("#err").textContent="Écris ton prénom et l'initiale de ton nom."; return; } pseudo=v; demarrer(); };
+}
+function fin(){
+  const sc=bilan.points;
+  const titre = sc>=150?"Inspecteur légendaire !":sc>=120?"Excellent préventeur":sc>=80?"Préventeur prometteur":"Préventeur en formation";
+  const nom = {A:"qualifier",B:"repérer le risque",C:"savoir qui agit"};
+  const faible = ["A","B","C"].sort((a,b)=>bilan.parMode[a]-bilan.parMode[b])[0];
+  app.innerHTML = `<h1>🏆 ${titre}</h1>
+   <div class="carte"><div class="score">${sc} / 180</div>
+   <p>Bonnes réponses : <b>${bilan.ok}/${NB}</b> · réponses rapides : <b>${bilan.rapides}</b> · meilleure série : <b>${bilan.meilleure}</b> 🔥</p>
+   <p class="petit">Qualifier : ${bilan.parMode.A}/4 · Repérer le risque : ${bilan.parMode.B}/4 · Qui agit ou paie : ${bilan.parMode.C}/4${bilan.parMode[faible]<4?` — à revoir : <b>${nom[faible]}</b>`:""}</p></div>
+   <p class="petit" id="envoi"></p><button id="rejouer">Rejouer (nouvelles situations)</button>`;
+  $("#rejouer").onclick=demarrer;
+  envoyer(pseudo, sc, {ok:bilan.ok, rapides:bilan.rapides, serie:bilan.meilleure});
+}
+function envoyer(nom, score, details){
+  const el=$("#envoi");
+  if(!(window.MesJeux && MesJeux.ready())){ el.textContent="Le classement n'est pas disponible pour l'instant."; return; }
+  try{ const g=Access.game("tri-facteur"), sec=g&&Access.section(g.section); details.cls=(sec&&sec.classes&&sec.classes[0])||""; }catch(e){}
+  el.textContent="Enregistrement du score…";
+  MesJeux.save("tri-facteur", nom, score, details).then(r=>{
+    if(!r.ok){ el.textContent="Score gardé sur cet appareil : il sera envoyé dès que la connexion revient."; return; }
+    return MesJeux.list("tri-facteur",1000).then(rows=>{
+      const meilleurs=MesJeux.bestPerPlayer(rows).sort((a,b)=>b.score-a.score);
+      const place=meilleurs.filter(x=>x.score>score).length+1;
+      el.innerHTML="Score enregistré au classement. Tu es <b>"+place+"<sup>e</sup></b> sur "+meilleurs.length+" joueur"+(meilleurs.length>1?"s":"")+' · <a href="../classement.html" style="color:var(--accent)">Voir le classement</a>';
+    }).catch(()=>{ el.textContent="Score enregistré au classement."; });
+  });
+}
+accueil();
+</script>
+</body>
+</html>

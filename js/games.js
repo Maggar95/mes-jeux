@@ -105,6 +105,21 @@ window.MESJEUX_GAMES = [
     }
   },
   {
+    id: "tri-facteur",
+    section: "terminale",
+    sub: "rhc",
+    title: "Le tri du facteur",
+    file: "jeux/tri-facteur.html",
+    blurb: "Chargé de la santé au travail à La Poste, tu tries 12 situations en 25 secondes : accident du travail ou maladie professionnelle ? TMS, risques psychosociaux ou harcèlement ? Qui agit ou qui paie ? Les situations changent à chaque partie.",
+    scoreLabel: "Score",
+    unit: " pts",
+    bg: "#14233a", fg: "#ffc629",
+    detail: function (r) {
+      var d = r.details || {};
+      return d.ok == null ? "" : d.ok + "/12 bonnes réponses · série " + d.serie + (d.cls ? " · " + d.cls : "");
+    }
+  },
+  {
     id: "saint-gratien",
     section: "perso",
     title: "Direction ???",
