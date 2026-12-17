@@ -110,13 +110,13 @@ window.MESJEUX_GAMES = [
     sub: "rhc",
     title: "Le tri du facteur",
     file: "jeux/tri-facteur.html",
-    blurb: "Chargé de la santé au travail à La Poste, tu tries 12 situations en 25 secondes : accident du travail ou maladie professionnelle ? TMS, risques psychosociaux ou harcèlement ? Qui agit ou qui paie ? Les situations changent à chaque partie.",
+    blurb: "Chargé de la santé au travail à La Poste : trie 12 situations (accident ou maladie professionnelle ? quel risque ? qui agit ou qui paie ?), suis un dossier d'accident étape par étape, puis trouve ce que l'employeur aurait dû faire. Les situations changent à chaque partie.",
     scoreLabel: "Score",
     unit: " pts",
     bg: "#14233a", fg: "#ffc629",
     detail: function (r) {
       var d = r.details || {};
-      return d.ok == null ? "" : d.ok + "/12 bonnes réponses · série " + d.serie + (d.cls ? " · " + d.cls : "");
+      return d.ok == null ? "" : d.ok + "/12 cartes · dossier " + (d.dossier == null ? "-" : d.dossier) + "/5 · série " + d.serie + (d.cls ? " · " + d.cls : "");
     }
   },
   {

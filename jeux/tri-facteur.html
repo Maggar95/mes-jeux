@@ -33,6 +33,10 @@ td.v{text-align:right; font-weight:700; color:var(--accent); white-space:nowrap}
 .situ{font-size:1.1rem; font-weight:600; margin:.5em 0 .8em}
 .expl{font-weight:400; color:var(--texte)}
 button.choix{padding:14px 16px}
+.cas{background:#00000033; border-radius:8px; padding:8px 12px; margin:.4em 0 .6em; font-size:.97rem}
+.coche{display:flex; gap:10px; align-items:flex-start; background:#151a26; border:2px solid var(--bord); border-radius:8px; padding:10px 12px; margin:7px 0; cursor:pointer}
+.coche input{margin-top:5px; width:20px; height:20px; flex:none}
+.coche.ok{border-color:var(--ok); background:#1d3a2b} .coche.ko{border-color:var(--ko); background:#44262a} .coche.manque{border-style:dashed}
 </style>
 </head>
 <body>
@@ -46,7 +50,7 @@ button.choix{padding:14px 16px}
 "use strict";
 const $ = (s, r) => (r || document).querySelector(s);
 const app = $("#app");
-const NB = 12, TEMPS = 25, RAPIDE = 10;
+const TEMPS = 25, RAPIDE = 10;
 const MODES = {
   A: {titre:"Quelle qualification ?", ico:"🩹", choix:[["AT","Accident du travail"],["MP","Maladie professionnelle"],["NON","Ni l'un ni l'autre"]]},
   B: {titre:"Quel risque ?", ico:"⚠️", choix:[["TMS","TMS (troubles musculo-squelettiques)"],["RPS","Risques psychosociaux (stress, souffrance)"],["HAR","Harcèlement"],["ACC","Risque d'accident"]]},
@@ -84,39 +88,142 @@ const POOL = {
   ["Aménager les postes de travail, par exemple avec un chariot pour transporter les sacs.","EMP","L'employeur doit adapter le travail pour préserver la santé des salariés."]
  ]
 };
+
+const EXTRA = {
+ A: [
+  ["Un facteur à vélo chute à cause d'un trou dans la chaussée pendant sa tournée.","AT","Accident soudain pendant l'exécution du travail : accident du travail."],
+  ["Une salariée est agressée par un client dans le bureau de poste, pendant son service.","AT","Une agression survenue au temps et au lieu de travail est un accident du travail."],
+  ["Un agent se casse le doigt dans la porte de la camionnette de service pendant le chargement.","AT","Accident soudain à l'occasion du travail : accident du travail."],
+  ["Un salarié devient sourd après des années dans un atelier très bruyant ; sa surdité figure au tableau des maladies professionnelles.","MP","Maladie qui apparaît progressivement à cause du travail et inscrite à un tableau : maladie professionnelle."],
+  ["Une factrice se blesse au genou en faisant son jogging le soir, après son travail.","NON","Activité privée sans lien avec le travail."],
+  ["Un agent souffre d'une lombalgie liée à la manutention de charges lourdes depuis des années ; elle est inscrite au tableau.","MP","Une lombalgie liée aux charges lourdes et reconnue au tableau est une maladie professionnelle."],
+  ["Un salarié se blesse à la salle de sport après son service.","NON","Accident de la vie privée : ni accident du travail ni maladie professionnelle."],
+  ["Un agent est blessé par la chute d'un colis mal empilé dans le centre de tri.","AT","Accident soudain sur le lieu de travail : accident du travail."],
+  ["Une salariée se brûle avec son café chez elle, avant de partir travailler.","NON","L'accident a eu lieu chez elle, avant le travail : il n'a pas de lien avec le travail."],
+  ["Un salarié tombe d'une échelle lors d'un déplacement professionnel pour une mission.","AT","Pendant une mission, le salarié reste sous l'autorité de l'employeur : accident du travail."],
+  ["Un agent de tri développe un eczéma causé par un produit de nettoyage utilisé tous les jours ; il est inscrit au tableau.","MP","Maladie liée à l'exposition à un produit dans le travail et inscrite au tableau : maladie professionnelle."],
+  ["Un facteur attrape un rhume en hiver, sans lien établi avec son travail.","NON","Maladie courante, non inscrite à un tableau et sans lien établi avec le travail."]
+ ],
+ B: [
+  ["Une factrice répond aux appels et aux mails professionnels le soir et le week-end, dort mal et perd sa motivation.","RPS","Hyperconnexion et épuisement : risques psychosociaux."],
+  ["Un manager fait régulièrement des remarques humiliantes sur le physique d'une salariée.","HAR","Propos répétés qui portent atteinte à la dignité : harcèlement."],
+  ["Un agent soulève toute la journée des colis au-dessus de ses épaules et souffre de plus en plus.","TMS","Efforts et postures pénibles : TMS."],
+  ["Un escabeau instable sert à ranger les casiers du centre de tri.","ACC","Matériel dangereux : risque d'accident (chute)."],
+  ["Un salarié reçoit chaque jour des messages d'un collègue qui le dénigre et l'écarte de l'équipe.","HAR","Dénigrement répété et mise à l'écart : harcèlement moral."],
+  ["Une réorganisation est annoncée sans explication ; les salariés ont peur de perdre leur poste et les tensions montent.","RPS","Peur et tensions liées à l'organisation du travail : risques psychosociaux."],
+  ["Les freins de la camionnette de service sont usés.","ACC","Défaut de sécurité d'un équipement : risque d'accident."],
+  ["Un agent travaille toute la journée sur une souris et un clavier mal réglés et a mal aux poignets.","TMS","Gestes répétés sur un poste mal adapté : TMS."],
+  ["Un employé fait le travail de deux collègues absents, sans moyens en plus, et se sent débordé.","RPS","Surcharge de travail et stress : risques psychosociaux."],
+  ["On retire ses dossiers à une collègue sans raison et on ne répond plus à ses courriels.","HAR","Mise à l'écart répétée : harcèlement moral."],
+  ["Un câble électrique dénudé traîne dans le local du personnel.","ACC","Danger matériel : risque d'accident (électrisation)."],
+  ["Un facteur à pied fait des tournées de six heures avec un sac de 12 kg et a mal aux genoux.","TMS","Efforts physiques prolongés et douleurs articulaires : TMS."]
+ ],
+ C: [
+  ["Prendre en charge les frais d'hospitalisation après un accident du travail.","SS","Les soins d'un accident du travail sont pris en charge par la Sécurité sociale."],
+  ["Afficher les consignes de sécurité et informer les salariés sur les risques de leur poste.","EMP","L'information sur les risques est une obligation de l'employeur."],
+  ["Rembourser une partie du dépassement d'honoraires d'un spécialiste, au-delà de la base de la Sécurité sociale.","MUT","La complémentaire santé complète la Sécurité sociale."],
+  ["Déclarer l'accident du travail à la CPAM dans les 48 heures.","EMP","C'est l'employeur qui déclare l'accident à la CPAM, dans un délai de 48 heures."],
+  ["Verser une rente à un salarié resté handicapé après un accident du travail.","SS","La branche accidents du travail de la Sécurité sociale verse la rente en cas d'incapacité permanente."],
+  ["Choisir et mettre en place un contrat collectif de complémentaire santé pour tous les salariés.","EMP","L'employeur doit proposer une complémentaire santé collective à ses salariés."],
+  ["Prendre en charge une partie du coût d'une chambre individuelle à l'hôpital.","MUT","C'est une garantie que la complémentaire santé peut proposer."],
+  ["Fournir gratuitement des équipements de protection (gants, chaussures de sécurité).","EMP","Les équipements de protection sont fournis par l'employeur."],
+  ["Notifier à l'entreprise son taux de cotisation « accidents du travail », selon ses accidents passés.","SS","Le taux est fixé par la Sécurité sociale en fonction des accidents et maladies de l'entreprise."],
+  ["Rembourser la part d'une consultation que la Sécurité sociale ne rembourse pas.","MUT","La mutuelle rembourse ce qui reste à la charge de l'assuré."],
+  ["Organiser les premiers secours dans l'entreprise (secouristes, trousse de secours).","EMP","L'employeur doit organiser les premiers secours."],
+  ["Verser des indemnités journalières pendant l'arrêt pour maladie professionnelle.","SS","Les maladies professionnelles sont prises en charge par la Sécurité sociale."]
+ ]
+};
+for (const m of ["A","B","C"]) POOL[m] = POOL[m].concat(EXTRA[m]);
+
+const DOSSIERS = [
+ {titre:"Dossier : la chute de Karim", cas:"Karim, facteur à La Poste, glisse sur une plaque de verglas pendant sa tournée, à 10 h, et se blesse au dos. Le médecin lui prescrit 15 jours d'arrêt.",
+  etapes:[
+   {q:"Karim doit prévenir son employeur. Dans quel délai ?", o:["Dans les 24 heures, sauf impossibilité","Dans les 15 jours","Il n'a rien à faire : le médecin prévient l'employeur"], b:0, e:"Le salarié informe son employeur dans les 24 heures (sauf cas de force majeure)."},
+   {q:"Quel document le médecin établit-il pour constater les blessures ?", o:["Un certificat médical initial","Un document unique d'évaluation des risques","Un contrat de travail"], b:0, e:"Le certificat médical initial décrit les lésions : il est indispensable au dossier."},
+   {q:"Qui déclare l'accident à la CPAM, et dans quel délai ?", o:["Le médecin, sous 15 jours","L'employeur, sous 48 heures","Le salarié, sous 1 mois"], b:1, e:"L'employeur déclare l'accident du travail à la CPAM dans les 48 heures (dimanches et jours fériés exclus)."},
+   {q:"Qui décide de reconnaître cet accident comme accident du travail ?", o:["L'employeur seul","Le médecin du travail","La CPAM, après avoir instruit le dossier"], b:2, e:"C'est la caisse de Sécurité sociale (CPAM) qui reconnaît le caractère professionnel."},
+   {q:"Que doit faire l'employeur pour la suite ?", o:["Analyser les causes de l'accident et renforcer la prévention (document unique, équipements)","Rien : c'est la faute du salarié","Licencier Karim"], b:0, e:"L'accident révèle un risque : l'employeur met à jour le document unique et agit (chaussures antidérapantes, sel, adaptation des tournées)."}
+  ]},
+ {titre:"Dossier : le poignet de Julie", cas:"Julie trie le courrier depuis douze ans dans un centre de tri. Elle souffre d'un syndrome du canal carpien qui l'empêche de travailler.",
+  etapes:[
+   {q:"Que doit faire Julie pour faire reconnaître sa maladie ?", o:["Rien : la CPAM le fait toute seule","La déclarer à la CPAM avec un certificat médical","Attendre un accident"], b:1, e:"Pour une maladie professionnelle, c'est le salarié qui la déclare à la CPAM, avec le certificat médical."},
+   {q:"Pour être reconnue maladie professionnelle, la maladie doit en général…", o:["Être due à un accident soudain","Figurer à un tableau et résulter de travaux qui exposent à ce risque","Être signalée par un syndicat"], b:1, e:"Il faut qu'elle soit inscrite à un tableau et liée aux conditions de travail (ici, gestes répétitifs)."},
+   {q:"Qui décide de reconnaître la maladie comme professionnelle ?", o:["La CPAM","L'employeur","Le collègue de Julie"], b:0, e:"La CPAM instruit le dossier et décide."},
+   {q:"Quelle prévention l'employeur doit-il mettre en place ?", o:["Augmenter les cadences","Aménager les postes et former aux bons gestes","Attendre qu'il y ait plus de cas"], b:1, e:"Les TMS se préviennent en adaptant les postes et en formant les salariés."},
+   {q:"Quel intérêt a l'entreprise à réduire les maladies professionnelles ?", o:["Aucun : c'est la Sécurité sociale qui paie","Sa cotisation « accidents du travail » peut baisser et elle évite des coûts cachés (absences, remplacements)","L'État la rémunère"], b:1, e:"Prévenir protège les salariés et fait économiser l'entreprise : c'est un atout."}
+  ]}
+];
+
+const RESP = [
+ {cas:"Mehdi, facteur, se blesse au dos en portant seul des colis de 25 kg. Il n'a jamais été formé aux gestes et postures et aucun chariot n'est disponible.",
+  o:[["Évaluer le risque de manutention et le noter dans le document unique",1],["Former Mehdi aux gestes et postures",1],["Fournir un chariot ou une aide à la manutention",1],["Demander à Mehdi de payer lui-même son matériel",0],["Augmenter les cadences pour finir plus tôt",0],["Attendre qu'un accident arrive avant de s'en occuper",0]]},
+ {cas:"Sonia, factrice à scooter, chute sous la pluie. Elle n'avait ni gants ni vêtements adaptés, et son scooter n'avait jamais été révisé.",
+  o:[["Fournir les équipements de protection (casque, gants, vêtements)",1],["Faire entretenir et vérifier régulièrement les véhicules",1],["Informer et former les salariés aux risques de la route",1],["Laisser chacun gérer son équipement",0],["Supprimer les pauses pour compenser les retards",0],["Interdire de déclarer l'accident",0]]},
+ {cas:"Dans un centre de tri, plusieurs agents se plaignent de douleurs aux poignets. Les postes sont mal réglés et aucune évaluation des risques n'a été faite.",
+  o:[["Évaluer les risques de TMS et mettre à jour le document unique",1],["Réaménager les postes (tables et sièges réglables)",1],["Organiser des pauses et une rotation des tâches",1],["Augmenter le nombre de colis à trier par heure",0],["Demander aux agents de s'adapter seuls",0],["Ne rien faire tant qu'il n'y a pas d'arrêt maladie",0]]}
+];
+
 const ri = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const shuffle = a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; };
 
-let pseudo="", n=0, cartes=[], bilan=null, timer=null, t0=0, fini=false;
+let pseudo="", n=0, etapes=[], bilan=null, timer=null, t0=0, fini=false, deja=null;
+const TOTAL_MAX = 250;
 
 function demarrer(){
-  cartes = [];
-  ["A","B","C"].forEach(m=>shuffle(POOL[m]).slice(0,4).forEach(c=>cartes.push({m, t:c[0], k:c[1], e:c[2]})));
-  cartes = shuffle(cartes);
-  bilan = {points:0, ok:0, serie:0, meilleure:0, rapides:0, parMode:{A:0,B:0,C:0}};
-  n = 0; carte();
+  const cartes = [];
+  ["A","B","C"].forEach(m=>shuffle(POOL[m]).slice(0,4).forEach(c=>cartes.push({t:"carte", m, txt:c[0], k:c[1], e:c[2]})));
+  etapes = shuffle(cartes);
+  const D = shuffle(DOSSIERS)[0];
+  D.etapes.forEach((s,i)=>etapes.push({t:"dossier", D, s, i}));
+  shuffle(RESP).slice(0,2).forEach((r,i)=>etapes.push({t:"resp", r, i}));
+  bilan = {points:0, ok:0, serie:0, meilleure:0, rapides:0, parMode:{A:0,B:0,C:0}, dossier:0, resp:0};
+  n = 0; deja = null; avance();
 }
-function hud(){ return `<div class="hud"><span>Carte <b>${n+1}/${NB}</b></span><span>Score <b>${bilan.points}</b></span><span>Série <b>${bilan.serie}</b> 🔥</span></div>`; }
+function hud(){ return `<div class="hud"><span>Étape <b>${n+1}/${etapes.length}</b></span><span>Score <b>${bilan.points}</b></span><span>Série <b>${bilan.serie}</b> 🔥</span></div>`; }
 
-function carte(){
-  const c = cartes[n], M = MODES[c.m];
+function avance(){
+  if(n>=etapes.length){ fin(); return; }
+  const e = etapes[n];
+  if(e.t!=="carte" && deja!==e.t){
+    deja = e.t;
+    const txt = e.t==="dossier"
+      ? `<h2>🗂️ Nouveau : le dossier</h2><p>Un accident vient d'arriver à La Poste. Tu suis le dossier étape par étape : <b>${etapes.filter(x=>x.t==="dossier").length} questions</b> sur la démarche à suivre (10 points chacune, 30 secondes).</p>`
+      : `<h2>⚖️ Nouveau : qui est responsable ?</h2><p>Un salarié s'est blessé. Coche <b>tout ce que l'employeur aurait dû faire</b> pour l'éviter, sans cocher les mauvaises idées. <b>2 situations</b>, 10 points chacune.</p>`;
+    app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}<div class="carte">${txt}<button id="go2">C'est parti →</button></div>`;
+    $("#go2").onclick = montre; return;
+  }
+  montre();
+}
+function montre(){ const e = etapes[n]; e.t==="carte" ? carte(e) : e.t==="dossier" ? dossier(e) : resp(e); }
+
+function lancerTimer(sec){
+  clearInterval(timer);
+  timer = setInterval(()=>{
+    const reste = sec-(Date.now()-t0)/1000, b=$("#barre");
+    if(b){ b.style.width=Math.max(0,reste/sec*100)+"%"; b.style.background = reste<8?"var(--ko)":"var(--ok)"; }
+    if(reste<=0 && !fini){ etapes[n].t==="dossier" ? repDossier(null) : repondre(null, null); }
+  }, 250);
+}
+function suivante(){
+  const s=document.createElement("button"); s.textContent = n<etapes.length-1 ? "Suite →" : "Voir mon bilan →";
+  s.onclick = ()=>{ n++; avance(); }; $("#msg").after(s); s.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+
+/* ---------- cartes de tri ---------- */
+function carte(c){
+  const M = MODES[c.m];
   fini = false; t0 = Date.now();
   app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}
    <div class="temps"><i id="barre"></i></div>
-   <div class="carte"><div class="petit">${M.ico} ${M.titre}</div><p class="situ">${c.t}</p>
+   <div class="carte"><div class="petit">${M.ico} ${M.titre}</div><p class="situ">${c.txt}</p>
    ${M.choix.map(x=>`<button class="choix" data-k="${x[0]}">${x[1]}</button>`).join("")}
    <p class="msg" id="msg"></p></div>`;
   app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>repondre(b.dataset.k, b));
-  clearInterval(timer);
-  timer = setInterval(()=>{
-    const reste = TEMPS-(Date.now()-t0)/1000, b=$("#barre");
-    if(b){ b.style.width=Math.max(0,reste/TEMPS*100)+"%"; b.style.background = reste<8?"var(--ko)":"var(--ok)"; }
-    if(reste<=0 && !fini) repondre(null, null);
-  }, 250);
+  lancerTimer(TEMPS);
 }
 function repondre(k, btn){
   if(fini) return; fini = true; clearInterval(timer);
-  const c = cartes[n], sec=(Date.now()-t0)/1000, bon = k===c.k;
+  const c = etapes[n], sec=(Date.now()-t0)/1000, bon = k===c.k;
   app.querySelectorAll("button.choix").forEach(x=>{ x.disabled=true; if(x.dataset.k===c.k) x.classList.add("ok"); });
   let pts = 0, bonus = false;
   if(bon){ pts = 10; if(sec<=RAPIDE){ pts += 5; bonus = true; bilan.rapides++; } bilan.ok++; bilan.parMode[c.m]++; bilan.serie++; bilan.meilleure = Math.max(bilan.meilleure, bilan.serie); }
@@ -124,15 +231,69 @@ function repondre(k, btn){
   bilan.points += pts;
   $("#msg").className = "msg "+(bon?"ok":"ko");
   $("#msg").innerHTML = (bon ? `✅ Bien vu ! +${pts} pts${bonus?" (bonus rapidité)":""}` : (k===null ? "⏰ Temps écoulé !" : "❌ Raté.")) + `<br><span class="expl">${c.e}</span>`;
-  const suite=document.createElement("button"); suite.textContent = n<NB-1 ? "Carte suivante →" : "Voir mon bilan →";
-  suite.onclick = ()=>{ n++; n<NB ? carte() : fin(); }; $("#msg").after(suite);
-  suite.scrollIntoView({block:"nearest", behavior:"smooth"});
+  suivante();
+}
+
+/* ---------- dossier ---------- */
+function dossier(e){
+  fini = false; t0 = Date.now();
+  const opts = shuffle(e.s.o.map((t,i)=>({t, ok:i===e.s.b})));
+  e.opts = opts;
+  app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}
+   <div class="temps"><i id="barre"></i></div>
+   <div class="carte"><div class="petit">🗂️ ${e.D.titre} · question ${e.i+1}/${e.D.etapes.length}</div>
+   <p class="cas">${e.D.cas}</p><p class="situ">${e.s.q}</p>
+   ${opts.map((o,i)=>`<button class="choix" data-i="${i}">${o.t}</button>`).join("")}
+   <p class="msg" id="msg"></p></div>`;
+  app.querySelectorAll("button.choix").forEach(b=>b.onclick=()=>repDossier(+b.dataset.i));
+  lancerTimer(30);
+}
+function repDossier(i){
+  if(fini) return; fini = true; clearInterval(timer);
+  const e = etapes[n], bon = i!==null && e.opts[i].ok;
+  app.querySelectorAll("button.choix").forEach(x=>{ x.disabled=true; if(e.opts[x.dataset.i].ok) x.classList.add("ok"); else if(+x.dataset.i===i) x.classList.add("ko"); });
+  if(bon){ bilan.points += 10; bilan.dossier++; }
+  $("#msg").className = "msg "+(bon?"ok":"ko");
+  $("#msg").innerHTML = (bon ? "✅ Bonne démarche ! +10 pts" : (i===null?"⏰ Temps écoulé !":"❌ Raté.")) + `<br><span class="expl">${e.s.e}</span>`;
+  suivante();
+}
+
+/* ---------- qui est responsable ? ---------- */
+function resp(e){
+  fini = false;
+  const opts = shuffle(e.r.o);
+  e.opts = opts;
+  app.innerHTML = `<h1>📮 Le tri du facteur</h1>${hud()}
+   <div class="carte"><div class="petit">⚖️ Qui est responsable ? · situation ${e.i+1}/2</div>
+   <p class="cas">${e.r.cas}</p><p class="situ">Qu'aurait dû faire l'employeur ? <span class="petit">(coche toutes les bonnes réponses)</span></p>
+   ${opts.map((o,i)=>`<label class="coche"><input type="checkbox" data-i="${i}"><span>${o[0]}</span></label>`).join("")}
+   <button id="val">Valider</button><p class="msg" id="msg"></p></div>`;
+  $("#val").onclick = validerResp;
+}
+function validerResp(){
+  if(fini) return; fini = true;
+  const e = etapes[n]; let bons = 0;
+  app.querySelectorAll(".coche").forEach((l,i)=>{
+    const c = l.querySelector("input"), juste = e.opts[i][1]===1;
+    if(c.checked===juste) bons++;
+    c.disabled = true; l.classList.add(juste?"ok":(c.checked?"ko":"neutre"));
+    if(juste && !c.checked) l.classList.add("manque");
+  });
+  const pts = bons===6?10 : bons===5?6 : bons===4?3 : 0;
+  bilan.points += pts; bilan.resp += pts;
+  $("#val").disabled = true;
+  $("#msg").className = "msg "+(pts>=6?"ok":"ko");
+  $("#msg").innerHTML = `${pts===10?"✅ Parfait !":pts>0?"👍 Presque.":"❌ À revoir."} ${bons}/6 jugements justes, +${pts} pts<br><span class="expl">En vert : ce que l'employeur doit faire pour prévenir. En rouge : les mauvaises idées que tu as cochées.</span>`;
+  suivante();
 }
 
 function accueil(){
   app.innerHTML = `<h1>📮 Le tri du facteur</h1>
-   <div class="carte"><p>Tu es <b>chargé de la santé au travail à La Poste</b>. Le courrier de la santé et de la sécurité arrive : tu as <b>25 secondes</b> pour trier chacune des <b>12 situations</b> (accident ou maladie ? quel risque ? qui agit ou qui paie ?).</p>
-   <p class="petit">Score sur 180 : bonne réponse 10 points, +5 si tu réponds en moins de 10 secondes. Les situations changent à chaque partie.</p>
+   <div class="carte"><p>Tu es <b>chargé de la santé au travail à La Poste</b>. Trois épreuves :</p>
+   <p>1️⃣ <b>12 situations à trier</b> en 25 secondes (accident ou maladie ? quel risque ? qui agit ou qui paie ?)<br>
+   2️⃣ <b>Un dossier d'accident</b> à suivre étape par étape<br>
+   3️⃣ <b>2 enquêtes « qui est responsable ? »</b> : ce que l'employeur aurait dû faire.</p>
+   <p class="petit">Score sur 250. Cartes : 10 points, +5 si tu réponds en moins de 10 secondes. Les situations changent à chaque partie. Compte environ 8 minutes.</p>
    <label for="nom"><b>Ton prénom + l'initiale de ton nom</b> (jamais le nom complet)</label><br>
    <input id="nom" type="text" maxlength="24" placeholder="Exemple : Léa D." autocomplete="off" style="width:100%">
    <p class="msg ko" id="err"></p><button id="go">C'est parti !</button></div>`;
@@ -140,16 +301,16 @@ function accueil(){
 }
 function fin(){
   const sc=bilan.points;
-  const titre = sc>=150?"Inspecteur légendaire !":sc>=120?"Excellent préventeur":sc>=80?"Préventeur prometteur":"Préventeur en formation";
-  const nom = {A:"qualifier",B:"repérer le risque",C:"savoir qui agit"};
+  const titre = sc>=210?"Inspecteur légendaire !":sc>=170?"Excellent préventeur":sc>=110?"Préventeur prometteur":"Préventeur en formation";
+  const nom = {A:"qualifier (accident / maladie)",B:"repérer le risque",C:"savoir qui agit ou paie"};
   const faible = ["A","B","C"].sort((a,b)=>bilan.parMode[a]-bilan.parMode[b])[0];
   app.innerHTML = `<h1>🏆 ${titre}</h1>
-   <div class="carte"><div class="score">${sc} / 180</div>
-   <p>Bonnes réponses : <b>${bilan.ok}/${NB}</b> · réponses rapides : <b>${bilan.rapides}</b> · meilleure série : <b>${bilan.meilleure}</b> 🔥</p>
+   <div class="carte"><div class="score">${sc} / ${TOTAL_MAX}</div>
+   <p>Cartes : <b>${bilan.ok}/12</b> · dossier : <b>${bilan.dossier}/5</b> · responsabilité : <b>${bilan.resp}/20</b><br>Réponses rapides : <b>${bilan.rapides}</b> · meilleure série : <b>${bilan.meilleure}</b> 🔥</p>
    <p class="petit">Qualifier : ${bilan.parMode.A}/4 · Repérer le risque : ${bilan.parMode.B}/4 · Qui agit ou paie : ${bilan.parMode.C}/4${bilan.parMode[faible]<4?` — à revoir : <b>${nom[faible]}</b>`:""}</p></div>
    <p class="petit" id="envoi"></p><button id="rejouer">Rejouer (nouvelles situations)</button>`;
   $("#rejouer").onclick=demarrer;
-  envoyer(pseudo, sc, {ok:bilan.ok, rapides:bilan.rapides, serie:bilan.meilleure});
+  envoyer(pseudo, sc, {ok:bilan.ok, dossier:bilan.dossier, resp:bilan.resp, rapides:bilan.rapides, serie:bilan.meilleure});
 }
 function envoyer(nom, score, details){
   const el=$("#envoi");
